@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>三角洲行动 · 账号发布（交互优化原型）</title>
-<link rel="stylesheet" href="styles.css?v=20261217zl" />
+<link rel="stylesheet" href="styles.css?v=20261217zv" />
 </head>
 <body>
 
@@ -71,11 +71,36 @@
   <!-- 表单挂载点 -->
   <div id="formRoot" class="form-root"></div>
 
-  <footer class="page-foot">
-    <span>7881 游戏交易平台 · 原型演示</span>
-    <span>账号信息仅用于验号，请勿在站外泄露</span>
-  </footer>
 </main>
+
+<!-- 站脚：线上真实样式 -->
+<footer class="site-foot" aria-label="网站页脚">
+  <div class="sf-inner">
+    <nav class="sf-nav" aria-label="页脚导航">
+      <a href="#">关于7881</a>
+      <a href="#">联系我们</a>
+      <a href="#">免费声明</a>
+      <a href="#">诚聘英才</a>
+      <a href="#">家长监护</a>
+      <a href="#">商户合作</a>
+      <a href="#">网站地图</a>
+      <a href="#">平台协议</a>
+    </nav>
+    <p class="sf-line">Copyright 2008-现在 ICP证：苏ICP备2020050196号-2</p>
+    <p class="sf-line">南京锐扬软件科技有限公司版权所有</p>
+    <p class="sf-line sf-police">
+      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+        <circle cx="12" cy="12" r="11" fill="#c9a45c"/>
+        <path d="M12 5l5 2v5c0 3-2.2 5.4-5 6.5-2.8-1.1-5-3.5-5-6.5V7l5-2z" fill="#f7e7bd"/>
+      </svg>
+      苏公网安备 32010402001054号
+    </p>
+    <span class="sf-cert" aria-label="实名认证">
+      <span class="sf-cert-v" aria-hidden="true">V</span>
+      <span class="sf-cert-t">实名认证<small>★ ★</small></span>
+    </span>
+  </div>
+</footer>
 
 <!-- 底部操作栏 -->
 <div class="action-bar" id="actionBar">
@@ -92,6 +117,49 @@
     </div>
   </div>
 </div>
+
+<!-- 右侧快捷服务浮层 -->
+<aside class="side-dock" aria-label="快捷服务">
+  <div class="side-mascot" aria-hidden="true">
+    <svg viewBox="0 0 64 64" width="56" height="56">
+      <ellipse cx="22" cy="12" rx="5.5" ry="11" transform="rotate(-12 22 12)" fill="#fff" stroke="#d9dee8" stroke-width="2"/>
+      <ellipse cx="42" cy="12" rx="5.5" ry="11" transform="rotate(12 42 12)" fill="#fff" stroke="#d9dee8" stroke-width="2"/>
+      <circle cx="32" cy="38" r="17" fill="#fff" stroke="#d9dee8" stroke-width="2"/>
+      <rect x="19" y="30" width="26" height="9" rx="4.5" fill="#cfe6fb" stroke="#9fc7ea" stroke-width="1.4"/>
+      <circle cx="41" cy="52" r="2.4" fill="#ff4d2a"/>
+    </svg>
+  </div>
+  <nav class="side-panel">
+    <button type="button" class="side-item" data-side="在线客服">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.2"/><path d="M4 19.5c0-3.3 2.7-6 6-6 1.3 0 2.5.4 3.5 1.1"/><path d="M14.6 17.6l2.2 2.2 3.9-4.3"/></svg>
+      <span>在线客服</span>
+    </button>
+    <button type="button" class="side-item" data-side="还价记录">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8 3.6v3.6M16 3.6v3.6M8 13.5h6M8 16.5h4"/></svg>
+      <span>还价记录</span>
+    </button>
+    <button type="button" class="side-item" data-side="订单聊天">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.2c0 4-3.6 7.2-8 7.2-1 0-2-.2-2.9-.5L5 20.5l1.1-3.4c-1.3-1.3-2.1-3-2.1-4.9 0-4 3.6-7.2 8-7.2s8 3.2 8 7.2z"/><path d="M9 11h6M9 14h4"/></svg>
+      <span>订单聊天</span>
+    </button>
+    <button type="button" class="side-item" data-side="投诉记录">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V5.2a1.7 1.7 0 0 1 1-1.7z"/><path d="M14 3.5V8h4"/><path d="M9 12.5h6M9 15.5h4"/></svg>
+      <span>投诉记录</span>
+    </button>
+    <button type="button" class="side-item" data-side="咨询建议">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.6c0 4.4-3 7.7-7 9.4-4-1.7-7-5-7-9.4V6l7-3z"/><rect x="9.4" y="10.8" width="5.2" height="4.4" rx="1.1"/><path d="M10.6 10.8V9.6a1.7 1.7 0 0 1 3.4 0v1.2"/></svg>
+      <span>咨询建议</span>
+    </button>
+    <button type="button" class="side-item" data-side="下载 APP">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="2.6"/><path d="M12 8v6.2M9.3 11.7L12 14.4l2.7-2.7"/><path d="M8 16.6h8"/></svg>
+      <span>下载APP</span>
+    </button>
+    <span class="side-divider" aria-hidden="true"></span>
+    <button type="button" class="side-item side-faq" data-side="常见问题">
+      <span>常见</span><span>问题</span>
+    </button>
+  </nav>
+</aside>
 
 <!-- 原型控制台：仅演示用，正式页面不展示 -->
 <div class="dock" id="dock">
@@ -123,7 +191,7 @@
       <h3><span class="no">02</span>布局方案</h3>
       <ul>
         <li><b>方案 A · 分区填写（默认）</b>：左侧目录（含填写进度）+ 中间分区卡片 + 右侧发布清单；适合首次发布与低频卖家，错误更好定位。</li>
-        <li>分区顺序：截图方式 → 垂直属性 → 交易信息 → 账号信息 → 卖家信息。</li>
+        <li>当前分区顺序：截图方式 → 垂直属性 → 交易信息 → 账号信息 → 卖家信息；<b>分区顺序由后台配置</b>（按分区 key 排列，目录与平铺视图同步生效）。</li>
         <li><b>方案 B · 全部平铺</b>：单列平铺 + 左侧步骤锚点，填写路径最短；适合连续发布的熟练商户。</li>
         <li>右上角「原型控制台」可随时切换两种方案；顶部导航沿用 7881 现有站点样式。</li>
       </ul>
@@ -133,6 +201,7 @@
       <h3><span class="no">03</span>顶部游戏信息（吸顶）</h3>
       <ul>
         <li>吸顶区只保留游戏 logo、名称 + 类目标签与「区服信息」，滚动时始终可见；吸顶高度恒定，不产生抖动。</li>
+        <li><b>类目标签</b>：游戏名称右侧的浅红标签，仅展示当前类目名（如「账号」，也可为金币、装备等，随所属类目配置），不带「发布」等字样；类目标签与右侧发布清单的「类目」行同源。</li>
         <li>「区服信息」由<b>区服 / 运营商</b>以「/」拼接（如：全区 / 全服 / 苹果QQ）；运营商值可能为苹果QQ、苹果微信、安卓QQ、安卓微信、Bilibili、盛大游戏等。</li>
         <li>后台可分别隐藏区服或运营商：隐藏单项只保留另一项，全部隐藏时整行不渲染。</li>
         <li>右上为「保存草稿」（原型仅提示）与「返回」（返回上一页，无历史时提示已在第一页）。</li>
@@ -201,8 +270,9 @@
       <h3><span class="no">09</span>分区模块与字段规则</h3>
       <ul>
         <li><b>截图方式</b>：自主截图（仅支持 JPG、JPEG、PNG，单张不超过 10M，最多 100 张、至少 1 张，可逐张删除）或平台截图（验号自动截取，无需上传），二者选其一，默认自主截图。</li>
-        <li><b>垂直属性</b>：数字类（总资产、流动资产、哈夫币等，单位万 / W）；等级类选项卡（仓库、训练中心、靶场、安全箱、潜水中心、指挥中心、收藏室、洗消室，未解锁可选「未解锁」）；单选（账号来源）；多选（安全箱皮肤、近战武器、干员皮肤、典藏外观）。</li>
+        <li><b>垂直属性</b>：数字类（总资产、流动资产、哈夫币等，单位万 / W）；等级类选项卡（仓库、训练中心、靶场、安全箱、潜水中心、指挥中心、收藏室、洗消室，未解锁可选「未解锁」）；单选（账号来源）；多选（安全箱皮肤、近战武器、干员皮肤、典藏外观）。字段展示顺序由后台配置。</li>
         <li>垂直属性必填项：总资产、哈夫币、仓库等级、训练中心等级、靶场等级、安全箱、近战武器、干员皮肤；其余选填，不阻塞提交。</li>
+        <li><b>卖家说（标题）</b>：位于垂直属性最后一项（字段顺序由后台配置，默认末位）。留言输入框选填、上限 200 字、实时字数统计；是否拼接垂直属性由后台配置决定（配置参与拼接的字段清单，如干员皮肤、近战武器、总资产、仓库等级），填写后按「干员皮肤 3个 牧羊人-安魂,威龙-飞虎,蛊-不羁人生」格式拼接，以【 】包覆；最终商品标题为「【 拼接属性 】 + 卖家留言」，留言拼接在属性之后；底部实时预览合并结果，发布后在提交成功弹窗展示该标题。</li>
         <li>带子选项的多选：红狼-蚀金玫瑰需选款式（必选）、骇爪-维什戴尔可附加部件、怜悯可设磨损、M4A1-棱镜可附加内容；未选子项时该选项不算选中。</li>
         <li><b>交易信息</b>：价格必填且大于 0；输入后实时试算服务费与预计到手（详见「价格与费用」）。</li>
         <li><b>账号信息</b>：游戏账号必填，需如实填写（虚假信息影响验号结果）；游戏密码必填，默认隐藏、可点眼睛切换显示，仅用于平台验号并加密存储。</li>
@@ -311,6 +381,13 @@
       </label>
     </div>
     <div class="dock-row">
+      <span class="dock-label">标题拼接</span>
+      <label class="dock-check">
+        <input type="checkbox" id="titleConcat" checked />
+        <span>拼接垂直属性</span>
+      </label>
+    </div>
+    <div class="dock-row">
       <span class="dock-label">发布提示</span>
       <label class="dock-check">
         <input type="checkbox" id="noticeConfig" checked />
@@ -365,7 +442,7 @@
   </div>
 </div>
 
-<script src="mock.js?v=20261217zl"></script>
-<script src="app.js?v=20261217zl"></script>
+<script src="mock.js?v=20261217zv"></script>
+<script src="app.js?v=20261217zv"></script>
 </body>
 </html>
