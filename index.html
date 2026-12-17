@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>三角洲行动 · 账号发布（交互优化原型）</title>
-<link rel="stylesheet" href="styles.css?v=20261217zv" />
+<link rel="stylesheet" href="styles.css?v=20261217za" />
 </head>
 <body>
 
@@ -16,12 +16,12 @@
       <a class="logout-link" href="#">退出</a>
     </div>
     <nav class="topnav" aria-label="主导航">
-      <a href="#">首页</a>
-      <a class="is-hot" href="#">订单处理中心</a>
+      <a href="#" data-page="home">首页</a>
+      <a class="is-hot" href="#" data-toast="订单处理中心（原型演示）">订单处理中心</a>
       <a class="is-hot" href="#">提现</a>
       <a href="#">个人中心</a>
       <a href="#">买家中心<i class="caret"></i></a>
-      <a href="#">卖家中心<i class="caret"></i></a>
+      <a href="#" data-page="manage">卖家中心<i class="caret"></i></a>
       <a href="#">收货中心<i class="caret"></i></a>
       <a href="#">商家服务<i class="caret"></i></a>
       <a href="#">服务中心<i class="caret"></i></a>
@@ -29,7 +29,251 @@
   </div>
 </header>
 
-<main class="page">
+<!-- ================= 首页 ================= -->
+<div class="page-view home-view" id="viewHome" hidden>
+  <div class="home-wrap">
+    <div class="home-head">
+      <a class="home-logo" href="#" data-page="home" aria-label="7881 首页">
+        <b>7881</b><i>.com</i><small>开心游戏 放心交易</small>
+      </a>
+      <div class="hs-box">
+        <div class="hs-fields">
+          <select aria-label="选择游戏"><option>地下城与勇士</option><option>三角洲行动</option></select>
+          <select aria-label="选择类目"><option>游戏账号</option><option>游戏币</option></select>
+          <select aria-label="游戏区"><option>游戏区</option></select>
+          <select aria-label="游戏服"><option>游戏服</option></select>
+          <input type="text" placeholder="商品编号或关键词" aria-label="商品编号或关键词" />
+          <button type="button" class="hs-search" data-toast="搜索（原型演示）">搜索</button>
+        </div>
+        <div class="hs-hotwords">
+          热门：
+          <a href="#" data-toast="冒险岛怀旧服（原型演示）">冒险岛怀旧服</a>
+          <a href="#" data-toast="魔兽世界无限（原型演示）">魔兽世界无限</a>
+          <a href="#" data-toast="流放之路降临（原型演示）">流放之路降临</a>
+          <a href="#" data-toast="龙之谷怀旧服（原型演示）">龙之谷怀旧服</a>
+          <a href="#" data-toast="诛仙世界（原型演示）">诛仙世界</a>
+          <a href="#" data-toast="地下城与勇士（原型演示）">地下城与勇士</a>
+          <a href="#" data-toast="无畏契约端游（原型演示）">无畏契约端游</a>
+        </div>
+      </div>
+      <div class="home-mascot" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="76" height="76">
+          <ellipse cx="21" cy="13" rx="5.5" ry="12" transform="rotate(-12 21 13)" fill="#fff" stroke="#e2e7ef" stroke-width="2"/>
+          <ellipse cx="43" cy="13" rx="5.5" ry="12" transform="rotate(12 43 13)" fill="#fff" stroke="#e2e7ef" stroke-width="2"/>
+          <circle cx="32" cy="40" r="17" fill="#fff" stroke="#e2e7ef" stroke-width="2"/>
+          <rect x="19" y="32" width="26" height="9" rx="4.5" fill="#cfe6fb" stroke="#9fc7ea" stroke-width="1.4"/>
+          <circle cx="41" cy="54" r="2.4" fill="#ff4d2a"/>
+        </svg>
+      </div>
+    </div>
+
+    <nav class="home-nav" aria-label="首页导航">
+      <a href="#" class="is-on">全部游戏</a>
+      <a href="#" data-toast="买账号（原型演示）">买账号</a>
+      <a href="#" data-toast="买金币（原型演示）">买金币</a>
+      <a href="#" data-page="games">我要卖</a>
+      <a href="#" data-toast="超值补贴（原型演示）">超值补贴</a>
+      <a href="#" data-toast="商家服务（原型演示）">商家服务</a>
+      <a href="#" data-toast="订单中心（原型演示）">订单中心</a>
+      <a href="#" data-toast="个人中心（原型演示）">个人中心</a>
+      <a href="#" data-toast="黑号查询（原型演示）">黑号查询</a>
+      <span class="hn-slogan">全国千万游戏玩家实惠选择！</span>
+    </nav>
+
+    <div class="home-grid">
+      <aside class="home-cats" aria-label="游戏分类">
+        <a class="hc-item" href="#" data-page="games">
+          <span class="hc-icon t1">地</span>
+          <span class="hc-info"><b>地下城与勇士</b><i>金币 · 账号</i></span><span class="hc-arrow">›</span>
+        </a>
+        <a class="hc-item" href="#" data-page="games">
+          <span class="hc-icon t2">冒</span>
+          <span class="hc-info"><b>冒险岛怀旧服</b><i>金币 · CDK时装 · 装备 · 宠物</i></span><span class="hc-arrow">›</span>
+        </a>
+        <a class="hc-item" href="#" data-page="games">
+          <span class="hc-icon t3">魔</span>
+          <span class="hc-info"><b>魔兽世界系列</b><i>时光服 · 周年纪念 · 无限（国服）</i></span><span class="hc-arrow">›</span>
+        </a>
+        <a class="hc-item" href="#" data-page="games">
+          <span class="hc-icon t4">永</span>
+          <span class="hc-info"><b>永恒之塔2</b><i>基纳 · 账号 · 装备</i></span><span class="hc-arrow">›</span>
+        </a>
+        <a class="hc-item is-on" href="#" data-page="games">
+          <span class="hc-icon t5">三</span>
+          <span class="hc-info"><b>三角洲行动</b><i>哈夫币 · S12 黑潮</i></span><span class="hc-arrow">›</span>
+        </a>
+        <a class="hc-item" href="#" data-page="games">
+          <span class="hc-icon t6">命</span>
+          <span class="hc-info"><b>命运方舟</b><i>游戏币 · 账号 · 材料</i></span><span class="hc-arrow">›</span>
+        </a>
+      </aside>
+
+      <div class="home-banners">
+        <a class="hb hb-1" href="#" data-toast="DNF 经典版（原型演示）">
+          <span class="hb-tag">DNF 经典版</span>
+          <b>免手续费<br />青春再战</b>
+          <small>经典版本 · 账号交易平台担保</small>
+          <em>了解详情 ›</em>
+        </a>
+        <a class="hb hb-2" href="#" data-toast="冒险岛怀旧服（原型演示）">
+          <span class="hb-tag">冒险岛怀旧服</span>
+          <b>组队开荒<br />合计 50% 补贴</b>
+          <small>登录即领怀旧服专属礼包</small>
+          <em>去看看 ›</em>
+        </a>
+      </div>
+
+      <aside class="home-side">
+        <div class="hs-card">
+          <div class="hs-user">
+            <span class="hs-avatar">3304</span>
+            <div><b>用户_3304</b><small>快去选择心仪的商品吧~</small></div>
+          </div>
+          <div class="hs-acts">
+            <button type="button" class="hs-buy" data-toast="我要买（原型演示）">我要买 ›</button>
+            <button type="button" class="hs-sell" data-page="games">我要卖 ›</button>
+          </div>
+          <div class="hs-stats">
+            <a href="#" data-toast="待支付（原型演示）"><b class="c-blue">0</b><span>待支付</span></a>
+            <a href="#" data-toast="交易中（原型演示）"><b class="c-orange">0</b><span>交易中</span></a>
+            <a href="#" data-toast="待收货（原型演示）"><b class="c-green">0</b><span>待收货</span></a>
+          </div>
+          <div class="hs-notice">
+            <div class="hs-notice-head"><b>最新公告</b><span>游戏资讯</span><span>防骗指南</span></div>
+            <ul>
+              <li><a href="#" data-toast="公告详情（原型演示）">7881 三角洲哈夫币租售协议适用公告</a></li>
+              <li><a href="#" data-toast="公告详情（原型演示）">关于禁止未成年人交易的声明</a></li>
+              <li><a href="#" data-toast="公告详情（原型演示）">7881 商家管理规则</a></li>
+            </ul>
+          </div>
+          <a class="hs-manage-link" href="#" data-page="manage">我的商品管理 ›</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="home-promos">
+      <a class="hp hp-1" href="#" data-toast="账号找回（原型演示）"><span class="hp-deco"></span><b>账号找回<i>110%</i>赔</b></a>
+      <a class="hp hp-2" href="#" data-toast="秒杀专区（原型演示）"><span class="hp-deco"></span><b>秒杀专区<i>7折</i>起</b></a>
+      <a class="hp hp-3" href="#" data-toast="金价查询（原型演示）"><span class="hp-deco"></span><b>秒查金价<i>不吃亏</i></b></a>
+    </div>
+  </div>
+
+  <button type="button" class="home-sell-fab" data-page="games" aria-label="我要卖">
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>
+    <span>我要卖</span>
+  </button>
+</div>
+
+<!-- ================= 游戏选择 ================= -->
+<div class="page-view games-view" id="viewGames" hidden>
+  <div class="games-wrap">
+    <div class="games-top">
+      <a class="home-logo small" href="#" data-page="home"><b>7881</b><i>.com</i></a>
+      <span class="gt-divider" aria-hidden="true"></span>
+      <b class="gt-title">发布商品</b>
+      <p class="gt-warn">让您进行私下交易，任何电话（含400）、QQ、短信联系您进行私下交易的均为诈骗；如您有新订单成交，请<em>务必</em>前往 7881 订单处理中心操作。</p>
+    </div>
+
+    <section class="games-history" aria-label="历史发布记录">
+      <div class="gh-head">
+        <b>历史发布记录</b><span>（展示最近10条）</span>
+        <button type="button" class="gh-more" data-toast="展开记录（原型演示）">展开记录 ⌄</button>
+      </div>
+      <div class="gh-list">
+        <a class="gh-item" href="#" data-toast="王者荣耀（原型演示）"><span class="gicon g1">王者</span><b>王者荣耀</b><i>热门游戏</i></a>
+        <a class="gh-item is-on" href="#" data-page="form"><span class="gicon g2">三角洲</span><b>三角洲行动</b><i>热门游戏</i></a>
+        <a class="gh-item" href="#" data-toast="穿越火线（原型演示）"><span class="gicon g3">CF</span><b>穿越火线</b><i>热门游戏</i></a>
+        <a class="gh-item" href="#" data-toast="原神（原型演示）"><span class="gicon g4">原神</span><b>原神</b><i>热门游戏</i></a>
+        <a class="gh-item" href="#" data-toast="DNF（原型演示）"><span class="gicon g5">DNF</span><b>DNF</b><i>热门游戏</i></a>
+      </div>
+    </section>
+
+    <div class="games-tabs">
+      <a href="#" class="is-on">全部游戏</a>
+      <a href="#" data-toast="端游分类（原型演示）">端游</a>
+      <a href="#" data-toast="手游分类（原型演示）">手游</a>
+      <a href="#" data-toast="魔兽系列（原型演示）">魔兽系列</a>
+      <span class="gt-help">找不到你要的游戏/区服/类目？</span>
+    </div>
+
+    <div class="games-filter">
+      <div class="ga-alpha" aria-label="首字母筛选">
+        <b>全部</b><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>J</span><span>K</span><span>L</span><span>M</span><span>N</span><span>O</span><span>P</span><span>Q</span><span>R</span><span>S</span><span>T</span><span>W</span><span>X</span><span>Y</span><span>Z</span>
+      </div>
+      <label class="ga-search">
+        <input type="text" placeholder="请输入游戏名称" aria-label="请输入游戏名称" />
+        <span aria-hidden="true">⌕</span>
+      </label>
+    </div>
+
+    <div class="games-grid">
+      <a class="game-card" href="#" data-toast="冒险岛怀旧服（原型演示）"><span class="gicon g1">冒险<br />岛</span><b>冒险岛怀旧服</b><em>热门</em></a>
+      <a class="game-card" href="#" data-toast="DNF（原型演示）"><span class="gicon g5">DNF</span><b>DNF</b><em>热门</em></a>
+      <a class="game-card" href="#" data-toast="魔兽世界无限（原型演示）"><span class="gicon g3">魔兽<br />无限</span><b>魔兽世界无限</b><em>热门</em></a>
+      <a class="game-card" href="#" data-toast="永恒之塔2（原型演示）"><span class="gicon g6">AION</span><b>永恒之塔2国际服</b></a>
+      <a class="game-card" href="#" data-toast="王者荣耀（原型演示）"><span class="gicon g1">王者</span><b>王者荣耀</b><em>热门</em></a>
+      <a class="game-card is-on" href="#" data-page="form"><span class="gicon g2">三角洲</span><b>三角洲行动</b><em>热门</em></a>
+      <a class="game-card" href="#" data-toast="魔兽世界时光服（原型演示）"><span class="gicon g3">时光</span><b>魔兽世界时光服</b><em>热门</em></a>
+      <a class="game-card" href="#" data-toast="命运方舟（原型演示）"><span class="gicon g4">方舟</span><b>命运方舟</b></a>
+      <a class="game-card" href="#" data-toast="和平精英（原型演示）"><span class="gicon g5">和平</span><b>和平精英</b></a>
+      <a class="game-card" href="#" data-toast="穿越火线（原型演示）"><span class="gicon g3">CF</span><b>穿越火线</b></a>
+      <a class="game-card" href="#" data-toast="原神（原型演示）"><span class="gicon g4">原神</span><b>原神</b></a>
+      <a class="game-card" href="#" data-toast="英雄联盟（原型演示）"><span class="gicon g6">LOL</span><b>英雄联盟</b></a>
+    </div>
+
+    <div class="games-foot">
+      <button type="button" class="btn ghost" data-page="home">返回首页</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 商品管理列表 ================= -->
+<div class="page-view manage-view" id="viewManage" hidden>
+  <div class="manage-wrap">
+    <aside class="m-side">
+      <div class="m-user"><span class="m-avatar">3304</span><div><b>用户_3304</b><small>卖家</small></div></div>
+      <div class="m-group">
+        <b>我是买家</b>
+        <a href="#" data-toast="我购买的账号（原型演示）">我购买的账号</a>
+        <a href="#" data-toast="我的商品议价（原型演示）">我的商品议价</a>
+        <a href="#" data-toast="我的商品收藏（原型演示）">我的商品收藏</a>
+        <a href="#" data-toast="我的商品编号（原型演示）">我的商品编号</a>
+      </div>
+      <div class="m-group">
+        <b>我是卖家</b>
+        <a href="#" data-page="games">我要卖</a>
+        <a href="#" data-toast="商品批量发布（原型演示）">商品批量发布</a>
+        <a href="#" data-toast="我卖出的订单（原型演示）">我卖出的订单</a>
+        <a href="#" data-toast="我收到的出价（原型演示）">我收到的出价</a>
+        <a href="#" class="is-on">我的商品管理</a>
+      </div>
+    </aside>
+
+    <section class="m-main">
+      <div class="m-tabs" role="tablist" aria-label="商品状态">
+        <button type="button" class="m-tab is-on" data-mtab="pending" role="tab" aria-selected="true">待审核 <i id="mPendingCount">0</i></button>
+        <button type="button" class="m-tab" data-mtab="reviewing" role="tab" aria-selected="false">审核中 <i id="mReviewCount">0</i></button>
+        <button type="button" class="m-tab" data-mtab="offline" role="tab" aria-selected="false">已下架 <i id="mOfflineCount">0</i></button>
+        <a class="m-home" href="#" data-page="home">返回首页</a>
+      </div>
+      <div class="m-filter">
+        <input type="text" placeholder="请输入商品编号" aria-label="请输入商品编号" />
+        <input type="text" placeholder="请输入关键字" aria-label="请输入关键字" />
+        <span class="mf-price">
+          <input type="text" placeholder="最低价" aria-label="最低价" />
+          <i>-</i>
+          <input type="text" placeholder="最高价" aria-label="最高价" />
+        </span>
+        <button type="button" class="btn primary sm" data-toast="搜索（原型演示）">搜索</button>
+        <button type="button" class="btn ghost sm" data-toast="已重置（原型演示）">重置</button>
+        <span class="mf-tip" id="mCountTip">为您搜索到 0 条记录</span>
+      </div>
+      <div class="m-list" id="manageList"></div>
+    </section>
+  </div>
+</div>
+
+<main class="page" id="viewForm" hidden>
 
   <!-- 吸顶：游戏信息 + 发布提示（后台未配置提示时只保留游戏信息） -->
   <div class="sticky-top" id="stickyTop">
@@ -361,6 +605,44 @@
       </ul>
     </section>
 
+    <section class="doc-sec">
+      <h3><span class="no">17</span>发布后流程：营地ID查询与小算授权</h3>
+      <ul>
+        <li><b>触发时机</b>：点击「确认发布」且表单校验通过后进入发布后流程；校验未通过时先按第 13 节提示修正，不发起查询或授权。</li>
+        <li><b>营地ID查询</b>：后台配置该游戏采用营地ID发布方式时，账号信息区展示必填的「营地ID」字段；提交后使用该 ID 查询账号下的角色，弹窗「我的角色」列出角色名、区服与等级，默认选中第一个，切换后点「确定」即用该角色发布。</li>
+        <li><b>查询失败</b>：未查到角色或因其他原因查询失败时，与查询成功保持一致，同样以「我的角色」浮层反馈——浮层内展示失败原因与当前营地ID，提供「修改营地ID」直接回到表单对应字段（自动展开分区并聚焦），不进入后续流程；成功浮层里的「换个号试试」也是同一路径。</li>
+        <li><b>授权小算</b>：部分游戏无需营地ID查询，但需授权小算（合作方）使用表单内填写的账密登录游戏，完成截图与垂直属性 OCR，并把结果回填到前台隐藏的字段；字段是否隐藏、由小算还是营地ID查询回填，均由后台配置控制。</li>
+        <li><b>暂不授权</b>：授权浮层内选择「暂不授权」，商品直接进入「待审核列表」，页面返回首页并 toast 提示「发布成功，商品已在待审核列表，随时可前往授权」；列表项保留授权入口，补授权后自动进入「审核中」。</li>
+        <li><b>审核与通知</b>：确认角色或完成授权并提交后，商品进入「审核中」列表；审核通过后正式上架，并通过平台消息、短信、电话等方式通知卖家。</li>
+        <li><b>授权失败</b>：小算授权失败时，商品从「审核中」移入「审核失败列表」，列表项展示失败原因与「重新授权」按钮；点击后打开浮层展示所售账号信息，可直接修改游戏账号、密码与营地ID，确认后重新授权并回到「审核中」，无需重填整张表单。</li>
+        <li><b>原型演示</b>：右下角原型控制台可切换发布方式（营地ID / 小算授权 / 直接提交），勾选「模拟查询失败」「模拟授权失败」查看错误与重新授权分支；「待审核列表」可查看列表内授权入口。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">18</span>页面流转：首页 / 游戏选择 / 商品管理</h3>
+      <ul>
+        <li><b>入口</b>：顶部条最左侧的「首页」与「个人中心」同款样式，点击回首页；发布页右上角「返回」回到「游戏选择」页；在游戏选择页选择「三角洲行动」再次进入发布表单，其余游戏为占位提示。</li>
+        <li><b>首页</b>：暂不授权后返回首页并提示发布成功；首页右侧居中的「我要卖」、用户卡「我要卖」与主导航「我要卖」均进入游戏选择页。</li>
+        <li><b>商品管理</b>：从顶部「卖家中心」或首页「我的商品管理」进入，参考线上商品管理列表样式，设置「待审核」「审核中」「已下架」三个页签，含数量、筛选栏与列表项（商品编号、创建时间、售价、标题、区服、账号）。</li>
+        <li><b>列表操作</b>：待审核行提供「前往授权」「取消发布」；审核中行提供「查看进度」「取消发布」；取消发布后商品转入「已下架」页签并提示；已下架行提供「修改价格」「删除」「下架原因」，下架原因浮层展示下架方式、下架时间与商品编号；审核结果通过平台消息、短信、电话通知。</li>
+        <li><b>状态同步</b>：暂不授权与完成授权写入同一条商品记录，授权成功后状态从待审核变为审核中，不会产生重复商品。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">19</span>首页布局（对齐线上）</h3>
+      <ul>
+        <li><b>顶部条</b>：「首页」位于「订单处理中心」左侧，与「个人中心」等条目同款样式，不额外高亮。</li>
+        <li><b>搜索区</b>：左侧 7881.com 渐变色标与「开心游戏 放心交易」主打语，中间橙色描边胶囊搜索框（游戏 / 类目 / 游戏区 / 游戏服 / 关键词 + 橙色搜索按钮），下方为红字热门搜索词，右侧为平台吉祥物。</li>
+        <li><b>主导航</b>：深红褐色通栏，依次为全部游戏、买账号、买金币、我要卖、超值补贴、商家服务、订单中心、个人中心、黑号查询，当前项深色块 + 金色下划线，右端为「全国千万游戏玩家实惠选择！」。</li>
+        <li><b>内容区</b>：左侧游戏分类卡（地下城与勇士、冒险岛怀旧服、魔兽世界系列、永恒之塔2、三角洲行动、命运方舟，含二级标签与选中态），中部双 Banner（DNF 经典版、冒险岛怀旧服），右侧单张用户卡（我要买 / 我要卖、待支付 / 交易中 / 待收货、最新公告 / 游戏资讯 / 防骗指南三个页签与公告列表）。</li>
+        <li><b>促销位</b>：内容区下方三块通栏位——账号找回 110% 赔、秒杀专区 7 折起、秒查金价不吃亏。</li>
+        <li><b>我要卖</b>：首页右侧居中位置固定橙色「我要卖」，点击进入游戏选择页；右侧快捷服务浮层（在线客服、还价记录等）保持全站可见。</li>
+        <li><b>图片说明</b>：Banner 与游戏图标使用渐变与文字还原，不引用外链图片；接入真实运营素材时按同一尺寸替换即可。</li>
+      </ul>
+    </section>
+
     <div class="doc-note">本页面为交互原型：数据均为 mock，不产生真实订单与扣费；服务费规则待业务确认后替换。</div>
   </div>
   <div class="dock-body" id="dockBody" hidden>
@@ -370,6 +652,30 @@
         <button type="button" class="scheme-btn is-active" data-scheme="A" role="tab" aria-selected="true">方案 A · 分区</button>
         <button type="button" class="scheme-btn" data-scheme="B" role="tab" aria-selected="false">方案 B · 平铺</button>
       </div>
+    </div>
+    <div class="dock-row">
+      <span class="dock-label">发布方式</span>
+      <div class="scheme-switch" role="tablist" aria-label="发布方式">
+        <button type="button" class="scheme-btn is-active" data-pubmode="campId" role="tab" aria-selected="true">营地ID</button>
+        <button type="button" class="scheme-btn" data-pubmode="xiaosuan" role="tab" aria-selected="false">小算授权</button>
+        <button type="button" class="scheme-btn" data-pubmode="direct" role="tab" aria-selected="false">直接提交</button>
+      </div>
+    </div>
+    <div class="dock-row">
+      <span class="dock-label">查询结果</span>
+      <label class="dock-check">
+        <input type="checkbox" id="queryFail" />
+        <span>模拟查询失败</span>
+      </label>
+      <span class="dock-hint">勾选后确认发布，营地ID查询报错，便于查看失败提示</span>
+    </div>
+    <div class="dock-row">
+      <span class="dock-label">授权结果</span>
+      <label class="dock-check">
+        <input type="checkbox" id="authFail" />
+        <span>模拟授权失败</span>
+      </label>
+      <span class="dock-hint">勾选后同意授权，商品进入「审核失败列表」并出现重新授权入口</span>
     </div>
     <div class="dock-row">
       <span class="dock-label">区服信息</span>
@@ -407,6 +713,7 @@
     </div>
     <div class="dock-row dock-btns">
       <button type="button" class="text-btn" id="demoValidate">演示必填校验</button>
+      <button type="button" class="text-btn" id="openPending">待审核列表</button>
       <button type="button" class="text-btn" id="toggleCompare" aria-expanded="false">方案对比</button>
     </div>
     <div class="compare" id="comparePanel" hidden>
@@ -425,26 +732,218 @@
 <div class="tab-tip" id="tabTip" role="tooltip" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<!-- 成功弹窗 -->
+<!-- 弹窗：角色确认 / 小算授权 / 提交成功 -->
+<!-- 营地ID查询失败：与查询成功一致的浮层反馈 -->
+<div class="modal-veil" id="queryFailModal" hidden>
+  <div class="modal modal-role" role="dialog" aria-modal="true" aria-labelledby="queryFailTitle">
+    <div class="modal-head modal-head-center">
+      <h3 id="queryFailTitle">我的角色</h3>
+    </div>
+    <div class="modal-body role-body query-fail-body">
+      <span class="query-fail-mark" aria-hidden="true">!</span>
+      <p class="query-fail-title">未查询到该营地ID对应的角色</p>
+      <p class="query-fail-desc">请检查营地ID是否填写正确，或稍后重试；也可以返回表单修改后重新发布。</p>
+      <p class="query-fail-id">当前营地ID：<b id="queryFailId">—</b></p>
+    </div>
+    <div class="modal-foot role-foot">
+      <button type="button" class="btn primary" id="queryFailEdit">修改营地ID</button>
+      <button type="button" class="btn ghost" id="queryFailCancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 营地ID查询结果：我的角色 -->
+<div class="modal-veil" id="roleModal" hidden>
+  <div class="modal modal-role" role="dialog" aria-modal="true" aria-labelledby="roleTitle">
+    <div class="modal-head modal-head-center">
+      <h3 id="roleTitle">我的角色</h3>
+    </div>
+    <div class="modal-body role-body">
+      <p class="role-lead">该营地ID下查询到以下角色，请选择要发布的角色</p>
+      <div class="role-list" id="roleList" role="radiogroup" aria-label="我的角色"></div>
+      <p class="modal-tip">确认后将使用该角色信息发布，发布后不可修改。</p>
+    </div>
+    <div class="modal-foot role-foot">
+      <button type="button" class="btn primary" id="roleOk">确定</button>
+      <button type="button" class="btn ghost" id="roleRetry">换个号试试</button>
+    </div>
+  </div>
+</div>
+
+<!-- 授权小算验号 -->
+<div class="modal-veil" id="aidModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aidTitle">
+    <div class="modal-head">
+      <h3 id="aidTitle">授权小算完成验号</h3>
+      <button type="button" class="modal-x" id="aidClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body aid-body">
+      <p class="modal-lead">发布前需授权小算（合作方）使用表单内填写的账号密码登录游戏，自动完成截图与垂直属性识别，结果回填到表单隐藏字段。</p>
+      <ul class="aid-list">
+        <li>登录游戏并截取关键页面（特勤处、总资产、仓库等）</li>
+        <li>OCR 识别垂直属性，回填至前台隐藏的字段</li>
+        <li>凭证仅用于本次验号，完成后不保留</li>
+      </ul>
+      <p class="modal-tip">授权并提交后，商品进入「审核中」，审核通过自动上架，结果通过平台消息、短信或电话通知。</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" id="aidCancel">暂不授权</button>
+      <button type="button" class="btn primary" id="aidOk">同意授权</button>
+    </div>
+  </div>
+</div>
+
+<!-- 待审核列表（原型演示，列表内支持授权） -->
+<div class="modal-veil" id="pendingModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pendModalTitle">
+    <div class="modal-head">
+      <h3 id="pendModalTitle">待审核列表（原型演示）</h3>
+      <button type="button" class="modal-x" id="pendingClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="pend-item">
+        <div class="pend-top">
+          <b id="pendTitle">商品标题</b>
+          <span class="pend-price" id="pendPrice">¥ 0</span>
+        </div>
+        <div class="pend-foot">
+          <span class="pend-tag">待授权</span>
+          <button type="button" class="btn primary sm" id="pendingAuth">前往授权</button>
+        </div>
+      </div>
+      <p class="modal-tip">选择「暂不授权」的商品先进入待审核列表，完成授权后自动进入「审核中」。</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" id="pendingCancel">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 已下架：修改价格 -->
+<div class="modal-veil" id="priceModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="priceModalTitle">
+    <div class="modal-head">
+      <h3 id="priceModalTitle">修改价格</h3>
+      <button type="button" class="modal-x" id="priceClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="price-edit">
+        <span>¥</span>
+        <input type="number" id="priceEdit" min="1" step="1" placeholder="请输入新的价格" aria-label="商品价格" />
+      </div>
+      <p class="modal-tip">调价后商品仍在「已下架」列表，需要重新发布后才会对外展示。</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" id="priceCancel">取消</button>
+      <button type="button" class="btn primary" id="priceOk">确认修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- 已下架：下架原因 -->
+<div class="modal-veil" id="reasonModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reasonModalTitle">
+    <div class="modal-head">
+      <h3 id="reasonModalTitle">下架原因</h3>
+      <button type="button" class="modal-x" id="reasonClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="reason-row"><span>下架方式</span><b>卖家主动取消发布</b></div>
+      <div class="reason-row"><span>下架时间</span><b id="reasonTime">—</b></div>
+      <div class="reason-row"><span>商品编号</span><b id="reasonNo">—</b></div>
+      <p class="modal-tip">修改价格后可重新发布；平台下架的商品会同时展示具体违规原因。</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" id="reasonCloseBtn">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 审核失败（授权失败） -->
+<div class="modal-veil" id="failModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="failTitle">
+    <div class="modal-head">
+      <h3 id="failTitle">审核失败（原型演示）</h3>
+      <button type="button" class="modal-x" id="failClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body fail-body">
+      <div class="fail-mark" aria-hidden="true">!</div>
+      <p class="modal-lead">小算授权失败，商品已从「审核中」移至「审核失败列表」。</p>
+      <div class="fail-item">
+        <div class="fail-item-top">
+          <b id="failItemTitle">商品标题</b>
+          <span class="fail-item-price" id="failItemPrice">¥ 0</span>
+        </div>
+        <p class="fail-reason"><em>失败原因</em><span id="failReason">账号或密码错误，游戏登录异常</span></p>
+        <div class="fail-item-foot">
+          <span class="fail-list-tag">审核失败列表</span>
+          <button type="button" class="btn primary sm" id="reAuthBtn">重新授权</button>
+        </div>
+      </div>
+      <p class="modal-tip">修改账号信息后可重新授权，无需重填整张表单；重新授权后回到「审核中」。</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" id="failOk">知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- 重新授权：核对并修改所售账号信息 -->
+<div class="modal-veil" id="reAuthModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reAuthTitle">
+    <div class="modal-head">
+      <h3 id="reAuthTitle">重新授权小算验号</h3>
+      <button type="button" class="modal-x" id="reAuthClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body reauth-body">
+      <p class="reauth-lead">请核对并修改所售账号信息，确认后将重新提交小算验号。</p>
+      <div class="reauth-form">
+        <div class="reauth-field">
+          <span class="reauth-label">游戏账号<i class="reauth-req">*</i></span>
+          <input type="text" id="reAuthAccount" placeholder="请输入游戏账号" />
+        </div>
+        <div class="reauth-field">
+          <span class="reauth-label">游戏密码<i class="reauth-req">*</i></span>
+          <span class="reauth-pwd">
+            <input type="password" id="reAuthPassword" placeholder="请输入游戏密码" />
+            <button type="button" class="reauth-eye" id="reAuthEye" aria-label="显示密码"></button>
+          </span>
+        </div>
+        <div class="reauth-field" id="reAuthCampField">
+          <span class="reauth-label">营地ID<i class="reauth-req">*</i></span>
+          <input type="text" id="reAuthCamp" placeholder="请输入营地ID" />
+        </div>
+        <p class="reauth-error" id="reAuthError" hidden></p>
+      </div>
+      <p class="modal-tip">账号信息仅用于本次验号，修改后不影响其他已填写内容。</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" id="reAuthCancel">取消</button>
+      <button type="button" class="btn primary" id="reAuthOk">确认重新授权</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-veil" id="successModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="successTitle">
     <div class="modal-head">
-      <h3 id="successTitle">提交成功（原型演示）</h3>
+      <h3 id="successTitle">提交成功 · 审核中（原型演示）</h3>
       <button type="button" class="modal-x" id="modalClose" aria-label="关闭">×</button>
     </div>
     <div class="modal-body">
       <div class="success-mark" aria-hidden="true">✓</div>
-      <p class="modal-lead">商品已提交验号，验号通过后自动上架。</p>
+      <p class="modal-lead" id="successLead">商品已提交验号，验号通过后自动上架。</p>
       <dl class="modal-list" id="successList"></dl>
       <p class="modal-tip">本页面为交互原型，不会产生真实订单与扣费。</p>
     </div>
     <div class="modal-foot">
+      <button type="button" class="btn ghost" id="successManage">查看商品管理</button>
       <button type="button" class="btn primary" id="modalOk">知道了</button>
     </div>
   </div>
 </div>
 
-<script src="mock.js?v=20261217zv"></script>
-<script src="app.js?v=20261217zv"></script>
+<script src="mock.js?v=20261217za"></script>
+<script src="app.js?v=20261217za"></script>
 </body>
 </html>
