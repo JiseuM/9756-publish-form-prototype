@@ -71,6 +71,11 @@ const FIELDS = {
     hintLink: { text: '查看账号发布规范', href: 'https://www.7881.com' }
   },
   gamePassword: { id: 'gamePassword', label: '游戏密码', type: 'password', required: true, placeholder: '请输入游戏密码', hint: '密码仅用于平台验号，全程加密存储' },
+  campUserId: {
+    id: 'campUserId', label: '营地ID', type: 'text', required: true, onlyMode: 'campId',
+    placeholder: '请输入营地ID，如 88990011',
+    hint: '用于查询该营地ID下的游戏角色，查询不到时请检查后修改'
+  },
 
   /* ---------- 卖家信息 ---------- */
   phone: { id: 'phone', label: '联系手机', type: 'tel', required: true, placeholder: '请输入 11 位手机号' },
@@ -131,6 +136,26 @@ const VERTICAL_ORDER = [
 /* 后台配置：分区模块展示顺序（按分区 key 排列，可调整顺序） */
 const SECTION_ORDER = ['media', 'vertical', 'trade', 'account', 'seller'];
 
+/* 后台配置：发布后的验号方式
+   campId   营地ID查询角色 → 确认后发布
+   xiaosuan 授权小算登录游戏，截图与垂直属性 OCR 后回填
+   direct   直接提交，无需查询/授权
+   needXiaosuan：营地ID确认角色后是否仍需授权小算验号
+   queryFail：原型控制台模拟「营地ID查询失败」 */
+const PUBLISH_FLOW = {
+  mode: 'campId',
+  needXiaosuan: true,
+  queryFail: false,
+  authFail: false
+};
+
+/* 营地ID查询到的角色（mock） */
+const CAMP_ROLES = [
+  { name: 'Jiseu', server: '苹果QQ区', level: '行动等级 60', lv: 'Lv.60' },
+  { name: '三角洲老玩家', server: '苹果QQ区', level: '行动等级 42', lv: 'Lv.42' },
+  { name: '摸金校尉', server: '安卓QQ区', level: '行动等级 18', lv: 'Lv.18' }
+];
+
 const GROUPS = [
   {
     key: 'media',
@@ -158,7 +183,7 @@ const GROUPS = [
     name: '账号信息',
     short: '账号',
     desc: '用于平台验号与交付，请如实填写；密码默认隐藏。',
-    fields: [FIELDS.gameAccount, FIELDS.gamePassword]
+    fields: [FIELDS.gameAccount, FIELDS.gamePassword, FIELDS.campUserId]
   },
   {
     key: 'seller',
@@ -213,6 +238,7 @@ const DEMO_VALUES = {
   tradeEnd: '22:00',
   gameAccount: '',
   gamePassword: '',
+  campUserId: '88990011',
   agreement: false
 };
 
