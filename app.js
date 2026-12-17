@@ -135,6 +135,19 @@ function tradeTimeBrief() {
   return s + '-' + (e <= s ? '次日' : '') + e;
 }
 
+/* 自定义时间已设置后的展示条：独立于选项卡，避免文字被截断 */
+function tradeTimeSummaryHtml() {
+  if (state.values.tradeTime !== '自定义') return '';
+  const s = state.values.tradeStart;
+  const e = state.values.tradeEnd;
+  if (!s || !e) return '';
+  return '<div class="time-summary">' +
+    '<span class="ts-label">已设置</span>' +
+    '<b class="ts-value">' + esc(s) + ' - ' + (e <= s ? '次日 ' : '') + esc(e) + '</b>' +
+    '<button type="button" class="ts-edit" data-act="time-edit" data-field="tradeTime">修改</button>' +
+  '</div>';
+}
+
 function timePopHtml() {
   return '<div class="sub-pop-head">' +
       '<b>自定义交易时间</b>' +
@@ -195,7 +208,7 @@ function mediaHtml() {
       '<button type="button" class="tab" role="radio" aria-checked="' + (!platform) + '" data-act="media-source" data-value="self">自主截图</button>' +
       '<button type="button" class="tab" role="radio" aria-checked="' + platform + '" data-act="media-source" data-value="platform">平台截图</button>' +
     '</div>' +
-    '<span class="source-note">' + (platform ? '验号时由平台自动截取，无需上传' : '自行上传，最多 100 张') + '</span>' +
+    '<span class="source-note">' + (platform ? '验号时由平台自动截取，无需上传' : '支持 JPG、JPEG、PNG，单张不超过 10M') + '</span>' +
   '</div>';
 
   const selfBody =
@@ -203,7 +216,7 @@ function mediaHtml() {
       '<button type="button" class="media-add" data-act="media-add">' +
         '<span class="plus">+</span><span>上传截图</span></button>' +
     '</div>' +
-    '<p class="media-note">请优先上传【特勤处】【总资产】截图，最多 100 张；<b>清晰的资产与特勤处截图可获得更高曝光</b>。</p>';
+    '<p class="media-note">最多上传 100 张；请优先上传【特勤处】【总资产】截图，<b>清晰的资产与特勤处截图可获得更高曝光</b>。</p>';
 
   const platformBody =
     '<div class="platform-shot">' +
@@ -359,12 +372,11 @@ function tabsHtml(f) {
       const picked = selected.indexOf(opt) > -1;
       const subText = picked ? subValueText(f.id, opt) : '';
       const on = picked && (!subMap[opt] || !!subText);
-      const brief = f.id === 'tradeTime' && opt === '自定义' ? tradeTimeBrief() : '';
       return '<button type="button" class="tab" role="' + (multi ? 'checkbox' : 'radio') + '" ' +
         'aria-checked="' + on + '" data-act="' + (multi ? 'multi' : 'pick') + '" ' +
         'data-field="' + f.id + '" data-value="' + esc(opt) + '"' +
         (subText ? ' data-tip="已选：' + esc(subText) + '"' : '') + '>' +
-        '<span class="tab-label">' + esc(opt) + '</span>' + (brief ? '<span class="tab-brief">' + esc(brief) + '</span>' : '') +
+        '<span class="tab-label">' + esc(opt) + '</span>' +
         (subMap[opt] ? '<span class="tab-caret" aria-hidden="true"></span>' : '') +
       '</button>';
     }).join('') +
@@ -439,7 +451,7 @@ function filterTabs(input) {
 
 function controlHtml(f) {
   if (f.type === 'tabs' || f.type === 'multi') {
-    return tabsHtml(f);
+    return tabsHtml(f) + (f.id === 'tradeTime' ? tradeTimeSummaryHtml() : '');
   }
 
   if (f.type === 'password') {
@@ -1030,6 +1042,16 @@ document.addEventListener('click', function (e) {
       const expanded = wrap.classList.toggle('is-expanded');
       expandBtn.textContent = expanded ? '收起' : '展开全部';
     }
+    return;
+  }
+
+  const timeEdit = t.closest('[data-act="time-edit"]');
+  if (timeEdit) {
+    state.pop = { fieldId: 'tradeTime', parent: '自定义', anchor: timeEdit, mode: 'time' };
+    const pop = $('#subPop');
+    pop.innerHTML = timePopHtml();
+    pop.hidden = false;
+    positionSubPop(timeEdit, pop);
     return;
   }
 
