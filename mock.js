@@ -19,6 +19,11 @@ const LEVELS = {
 
 const FIELDS = {
   /* ---------- 垂直属性 ---------- */
+  sellerTitle: {
+    id: 'sellerTitle', label: '卖家说', type: 'title', maxlength: 200,
+    placeholder: '补充账号亮点，如：全皮肤、可改密、秒换绑（选填）',
+    hint: '后台可配置参与拼接的垂直属性，填写后将拼接在留言后合并为商品标题'
+  },
   totalAssets: { id: 'totalAssets', label: '总资产', type: 'number', required: true, unit: '万', placeholder: '请输入总资产（万）' },
   liquidAssets: { id: 'liquidAssets', label: '流动资产', type: 'number', unit: '万', placeholder: '请输入流动资产（万）' },
   hafCoin: { id: 'hafCoin', label: '哈夫币', type: 'number', required: true, unit: 'W', hint: '注意单位是万不是 k，1 万 = 10k', placeholder: '请输入哈夫币（万）' },
@@ -79,6 +84,14 @@ const FIELDS = {
   sellerRemark: { id: 'sellerRemark', label: '卖家备注', type: 'text', placeholder: '例如：工作日 18 点后回复更快（选填）', advanced: true }
 };
 
+/* 后台配置：参与商品标题拼接的垂直属性（label 为拼接展示名，unit 可选） */
+const TITLE_FIELDS = [
+  { id: 'operatorSkin', label: '干员皮肤' },
+  { id: 'melee', label: '近战武器' },
+  { id: 'totalAssets', label: '总资产', unit: '万' },
+  { id: 'warehouseLevel', label: '仓库等级' }
+];
+
 /* 多选项的子选项：type 为 single（单选）或 multi（多选） */
 const SUB_OPTIONS = {
   operatorSkin: {
@@ -105,6 +118,19 @@ const SUB_OPTIONS = {
   }
 };
 
+/* 后台配置：垂直属性字段展示顺序（按 id 排列，卖家说默认在末位） */
+const VERTICAL_ORDER = [
+  'totalAssets', 'liquidAssets', 'hafCoin', 'actionLevel',
+  'warehouseLevel', 'trainingLevel', 'stamina', 'rangeLevel',
+  'load', 'safeBox', 'ammoMag', 'accountSource',
+  'divingLevel', 'commandLevel', 'collectionRoom', 'cleaningRoom',
+  'safeBoxSkin', 'melee', 'operatorSkin', 'collectionSkin',
+  'sellerTitle'
+];
+
+/* 后台配置：分区模块展示顺序（按分区 key 排列，可调整顺序） */
+const SECTION_ORDER = ['media', 'vertical', 'trade', 'account', 'seller'];
+
 const GROUPS = [
   {
     key: 'media',
@@ -118,13 +144,7 @@ const GROUPS = [
     name: '垂直属性',
     short: '垂直属性',
     desc: '三角洲行动账号的游戏资产与养成进度，填写越完整越容易促成交易。',
-    fields: [
-      FIELDS.totalAssets, FIELDS.liquidAssets, FIELDS.hafCoin, FIELDS.actionLevel,
-      FIELDS.warehouseLevel, FIELDS.trainingLevel, FIELDS.stamina, FIELDS.rangeLevel,
-      FIELDS.load, FIELDS.safeBox, FIELDS.ammoMag, FIELDS.accountSource,
-      FIELDS.divingLevel, FIELDS.commandLevel, FIELDS.collectionRoom, FIELDS.cleaningRoom,
-      FIELDS.safeBoxSkin, FIELDS.melee, FIELDS.operatorSkin, FIELDS.collectionSkin
-    ]
+    fields: VERTICAL_ORDER.map(function (id) { return FIELDS[id]; })
   },
   {
     key: 'trade',
@@ -159,6 +179,7 @@ GROUPS.forEach(function (g) {
 
 /* 演示初始值：保留少量必填为空，便于查看校验效果 */
 const DEMO_VALUES = {
+  sellerTitle: '全皮肤，可改密，秒换绑',
   totalAssets: '680',
   liquidAssets: '120',
   hafCoin: '320',
