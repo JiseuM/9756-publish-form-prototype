@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>三角洲行动 · 账号发布（交互优化原型）</title>
+<link rel="stylesheet" href="styles.css?v=20261217zi" />
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-user">
+      <span>用户_3304，欢迎回家！</span>
+      <a class="logout-link" href="#">退出</a>
+    </div>
+    <nav class="topnav" aria-label="主导航">
+      <a href="#">首页</a>
+      <a class="is-hot" href="#">订单处理中心</a>
+      <a class="is-hot" href="#">提现</a>
+      <a href="#">个人中心</a>
+      <a href="#">买家中心<i class="caret"></i></a>
+      <a href="#">卖家中心<i class="caret"></i></a>
+      <a href="#">收货中心<i class="caret"></i></a>
+      <a href="#">商家服务<i class="caret"></i></a>
+      <a href="#">服务中心<i class="caret"></i></a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+
+  <!-- 吸顶：游戏信息 + 发布提示（后台未配置提示时只保留游戏信息） -->
+  <div class="sticky-top" id="stickyTop">
+    <div class="page-head">
+      <div class="head-row">
+        <div class="title-wrap">
+          <span class="game-cover" style="background-image:url('https://pic.7881.com/7881/market/images/game_logo/A5776.png?v=v20261215.2')"></span>
+          <div>
+            <h1>三角洲行动 <span class="title-tag">账号</span></h1>
+            <p class="sub"><span class="sub-cat" id="gameMeta"></span><span class="sub-hint">　·　填写完成后由平台验号，验号通过自动上架</span></p>
+          </div>
+        </div>
+        <div class="head-side">
+          <button type="button" class="btn ghost sm" id="saveDraft">保存草稿</button>
+          <button type="button" class="back-btn" id="backBtn">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>返回
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 发布提示：不参与吸顶，随页面滚动 -->
+  <section class="notice" id="noticeBox" aria-label="平台提示">
+    <span class="notice-icon" aria-hidden="true">!</span>
+    <div class="notice-body">
+      <b>发布前请确认</b>
+      <p class="notice-compact">如实填写信息 · 账号交易存在找回风险 · 未成年人禁止交易</p>
+    </div>
+    <div class="notice-actions">
+      <button type="button" class="notice-link" id="noticeDetailBtn" aria-expanded="false" aria-controls="noticeDetail">详情</button>
+    </div>
+    <div class="notice-detail" id="noticeDetail" hidden>
+      <p>请如实填写账号与商品信息。虚假描述、找回账号、恶意压价等行为将按平台规则处理；账号交易存在找回风险，请通过平台担保完成交易。</p>
+      <p><b>未成年人保护：</b>平台禁止未成年人出售或购买游戏账号。未满 18 周岁请在监护人指导下阅读平台规则，已完成实名认证的账号方可发布。</p>
+    </div>
+  </section>
+
+  <!-- 表单挂载点 -->
+  <div id="formRoot" class="form-root"></div>
+
+  <footer class="page-foot">
+    <span>7881 游戏交易平台 · 原型演示</span>
+    <span>账号信息仅用于验号，请勿在站外泄露</span>
+  </footer>
+</main>
+
+<!-- 底部操作栏 -->
+<div class="action-bar" id="actionBar">
+  <div class="action-inner">
+    <div class="action-summary">
+      <div class="summary-price">¥ <b id="barPrice">1280</b><span class="summary-fee" id="barFee">服务费 ¥0.00</span><span class="summary-income" id="barIncome">预计到手 ¥0.00</span></div>
+    </div>
+    <div class="action-btns">
+      <label class="agree bar-agree" id="barAgree">
+        <input type="checkbox" id="agreeCheck" data-act="agree" />
+        <span>我已阅读并同意<a href="#" class="link">《卖家出售协议》</a>与<a href="#" class="link">《账号交易规则》</a></span>
+      </label>
+      <button type="button" class="btn primary" id="submitBtn">确认发布</button>
+    </div>
+  </div>
+</div>
+
+<!-- 原型控制台：仅演示用，正式页面不展示 -->
+<div class="dock" id="dock">
+  <div class="dock-actions">
+    <button type="button" class="dock-tab" id="docToggle" aria-expanded="false" aria-controls="docBody">
+      <span class="doc-mark" aria-hidden="true">i</span>需求说明
+    </button>
+    <button type="button" class="dock-tab" id="dockToggle" aria-expanded="false" aria-controls="dockBody">
+      <span class="dock-dot" aria-hidden="true"></span>原型控制台
+    </button>
+  </div>
+  <div class="dock-body doc-body" id="docBody" hidden>
+    <div class="doc-head">
+      <b>需求说明 · 新版发布表单</b>
+      <button type="button" class="doc-close" id="docClose" aria-label="关闭">×</button>
+    </div>
+
+    <section class="doc-sec">
+      <h3><span class="no">01</span>本版目标</h3>
+      <ul>
+        <li>单页完成发布，减少跳转、重复填写与信息遗漏。</li>
+        <li>两种布局共用同一套字段、控件与校验，降低理解与开发成本。</li>
+        <li>错误可定位、可回溯：提交失败时逐项标红并自动定位。</li>
+        <li>价格、服务费、预计到手等关键信息全程可见。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">02</span>布局方案</h3>
+      <ul>
+        <li><b>方案 A · 分区填写（默认）</b>：左侧目录（含填写进度）+ 中间分区卡片 + 右侧发布清单；适合首次发布与低频卖家，错误更好定位。</li>
+        <li>分区顺序：截图方式 → 垂直属性 → 交易信息 → 账号信息 → 卖家信息。</li>
+        <li><b>方案 B · 全部平铺</b>：单列平铺 + 左侧步骤锚点，填写路径最短；适合连续发布的熟练商户。</li>
+        <li>右上角「原型控制台」可随时切换两种方案；顶部导航沿用 7881 现有站点样式。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">03</span>顶部游戏信息（吸顶）</h3>
+      <ul>
+        <li>吸顶区只保留游戏 logo、名称 + 类目标签与「区服信息」，滚动时始终可见；吸顶高度恒定，不产生抖动。</li>
+        <li>「区服信息」由<b>区服 / 运营商</b>以「/」拼接（如：全区 / 全服 / 苹果QQ）；运营商值可能为苹果QQ、苹果微信、安卓QQ、安卓微信、Bilibili、盛大游戏等。</li>
+        <li>后台可分别隐藏区服或运营商：隐藏单项只保留另一项，全部隐藏时整行不渲染。</li>
+        <li>右上为「保存草稿」（原型仅提示）与「返回」（返回上一页，无历史时提示已在第一页）。</li>
+        <li>发布提示为独立卡片，不参与吸顶；可展开查看完整规则。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">04</span>顶部发布提示（后台配置）</h3>
+      <ul>
+        <li>由 BOSS 后台配置开关控制：后台未配置时，整个提示模块不渲染、不占位。</li>
+        <li>摘要默认展示：「如实填写信息 · 账号交易存在找回风险 · 未成年人禁止交易」。</li>
+        <li>点击「详情」展开完整规则：如实填写与违规处理（虚假描述、找回账号、恶意压价按平台规则处理）、未成年人保护（禁止未成年人交易，需实名认证后方可发布）。</li>
+        <li>位置在游戏信息吸顶区下方，<b>不参与吸顶</b>；原型控制台可模拟「后台未配置」隐藏提示。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">05</span>左侧目录（方案 A）</h3>
+      <ul>
+        <li>目录标题为「填写进度（已填 / 全部）」，每项右侧显示该分区必填完成数。</li>
+        <li>进入页面默认选中第一项；滚动时按吸顶高度 + 偏移判定当前分区，选中项实时跟随；滚动到底部选最后一项。</li>
+        <li>点击目录跳转到对应分区并立即高亮；若分区已收起则先自动展开。</li>
+        <li>分区标题栏整条可点击收起 / 展开；收起后仅保留标题行。</li>
+        <li>目录与发布清单均吸附在游戏信息下方，不随内容滚动离开视口。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">06</span>分区收起 / 展开</h3>
+      <ul>
+        <li>方案 A 中每个分区卡片的标题栏<b>整条为点击热区</b>，点击收起、再次点击展开；标题右侧折叠按钮状态同步（aria-expanded / 原名「收起 / 展开」）。</li>
+        <li>收起后仅保留标题行，分区内所有字段与明细隐藏，页面更紧凑，便于快速浏览已填内容。</li>
+        <li>收起不影响已填数据与校验结果；重新展开后数据完整保留。</li>
+        <li>点击左侧目录跳转到某个分区时，若该分区处于收起状态，<b>先自动展开</b>再定位。</li>
+        <li>提交校验失败定位错误时，若错误字段位于收起的分区，会先自动展开该分区，再滚动到该字段。</li>
+        <li>收起只影响展示：左侧目录与右侧发布清单的必填完成度、错误提示仍按实际填写统计。</li>
+        <li>方案 B 为平铺布局，分区标题仅作分组标识，不提供收起交互。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">07</span>字段与选项卡</h3>
+      <ul>
+        <li>一行一字段：左侧字段名（120px）、右侧控件；必填项标 <b>*</b>。</li>
+        <li>单选 / 多选统一为选项卡卡片：<b>等宽等高</b>网格排列（最小 112px、高 38px），多行自动对齐。</li>
+        <li>选项文字超长自动省略号，<b>悬停选项卡任意区域</b>显示全名；已选子项时提示合并为「全名 · 已选：子项」。</li>
+        <li>多选：超过 3 行时出现搜索框与「展开全部」；搜索保留已选项，无结果提示「未找到匹配选项」；字段名右侧显示「已选(N)」。</li>
+        <li>「已选(N)」口径：带子选项的选项，需完成子选项后才计入已选数量。</li>
+        <li>子选项浮层：吸附触发选项卡、空间不足自动上下翻转；头部显示父选项名与单选 / 多选；必选子项为空时「确认」会被拦截。</li>
+        <li>子选项<b>确认后才生效</b>，可「取消选择」清空；有子选项但未选子项时，父选项不显示选中态，避免误判。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">08</span>字段提示语（后台配置）</h3>
+      <ul>
+        <li>BOSS 后台可按字段配置提示语，展示在控件正下方（灰色小字）；未配置则不占位、不影响布局。</li>
+        <li>提示语后可选配<b>跳转链接</b>（如服务费规则、账号发布规范），点击新窗口打开。</li>
+        <li>示例：卖多少钱「查看服务费规则」、游戏账号「查看账号发布规范」。</li>
+        <li>原型控制台「字段提示语」开关可模拟后台未配置，一键隐藏全部提示语与链接。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">09</span>分区模块与字段规则</h3>
+      <ul>
+        <li><b>截图方式</b>：自主截图（最多 100 张、至少 1 张，可逐张删除）或平台截图（验号自动截取，无需上传），二者选其一，默认自主截图。</li>
+        <li><b>垂直属性</b>：数字类（总资产、流动资产、哈夫币等，单位万 / W）；等级类选项卡（仓库、训练中心、靶场、安全箱、潜水中心、指挥中心、收藏室、洗消室，未解锁可选「未解锁」）；单选（账号来源）；多选（安全箱皮肤、近战武器、干员皮肤、典藏外观）。</li>
+        <li>垂直属性必填项：总资产、哈夫币、仓库等级、训练中心等级、靶场等级、安全箱、近战武器、干员皮肤；其余选填，不阻塞提交。</li>
+        <li>带子选项的多选：红狼-蚀金玫瑰需选款式（必选）、骇爪-维什戴尔可附加部件、怜悯可设磨损、M4A1-棱镜可附加内容；未选子项时该选项不算选中。</li>
+        <li><b>交易信息</b>：价格必填且大于 0；输入后实时试算服务费与预计到手（详见「价格与费用」）。</li>
+        <li><b>账号信息</b>：游戏账号必填，需如实填写（虚假信息影响验号结果）；游戏密码必填，默认隐藏、可点眼睛切换显示，仅用于平台验号并加密存储。</li>
+        <li><b>卖家信息</b>：联系手机必填（11 位）、联系 QQ 选填；更多信息（默认收起）含交易时间（必填）、联系微信、备用手机、卖家备注，选填项为空不阻塞提交。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">10</span>价格与费用</h3>
+      <ul>
+        <li>价格必填，须为大于 0 的数字；非法或为 0 时提示「请输入大于 0 的商品价格」。</li>
+        <li>试算公式（占位）：服务费 = 售价 × 5%，最低 ¥1；预计到手 = 售价 − 服务费；金额保留两位小数。</li>
+        <li>输入价格后实时更新，无需失焦；价格区、右侧发布清单、底部操作栏三处同步展示。</li>
+        <li><b>费用规则待业务确认</b>：税率、是否阶梯、最低收费与其他附加费用确认后替换。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">11</span>截图方式</h3>
+      <ul>
+        <li>自主截图 / 平台截图二选一，默认自主截图；两套方案共用。</li>
+        <li><b>自主截图</b>：自行上传，最多 100 张，可逐张删除；至少 1 张，否则提交校验失败；上传后 toast 提示数量。</li>
+        <li><b>平台截图</b>：验号时由平台自动截取特勤处、总资产、仓库、干员与皮肤、近战武器等关键页面，卖家无需上传。</li>
+        <li>提示：清晰的资产与特勤处截图可获得更高曝光。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">12</span>更多信息</h3>
+      <ul>
+        <li>默认收起，位于卖家信息末尾；含交易时间、联系微信、备用手机、卖家备注。</li>
+        <li>交易时间必填：常用时段快捷选择 + 自定义；选填项为空不阻塞提交。</li>
+        <li>自定义时间浮层：选择开始 / 结束时间；跨天自动标记「次日」（如 22:00-次日02:00）；开始与结束相同会提示错误。</li>
+        <li>设置结果回显在选项卡内，可再次点击编辑。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">13</span>校验与反馈</h3>
+      <ul>
+        <li>校验时机：点击底部「确认发布」；通过后弹出成功弹窗（原型演示）。</li>
+        <li>校验项：截图（自主 / 平台）、必填字段、子选项必选、价格 &gt; 0、手机号 11 位（填写才校验）、自定义时间完整且不同、协议勾选。</li>
+        <li>错误展示：字段下方红字 + 描边；toast 汇总「还有 N 项未完成」；右侧清单显示未完成数量。</li>
+        <li>自动定位首个错误；若错误位于已收起的分区或「更多信息」内，先展开再滚动定位。</li>
+        <li>协议在底部操作栏：未勾选时文案变红、勾选框描边并横向抖动 0.4s，仅协议未勾选时单独提示「请先勾选同意《卖家出售协议》」。</li>
+        <li>选项搜索框不参与必填标红，避免误标。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">14</span>右侧发布清单（方案 A）</h3>
+      <ul>
+        <li><b>价格区</b>：大字展示售价，下方两行分别展示服务费与预计到手（绿色强调）。</li>
+        <li><b>商品信息</b>：游戏、类目；区服、运营商随后台隐藏规则同步显隐；商品截图（自主显示「N 张」，平台显示「平台截图」）；交易时间（自定义显示时间段，跨天带「次日」）。</li>
+        <li><b>必填完成度</b>：显示「已填 / 全部」与进度条，随填写实时变化；口径与左侧目录一致。</li>
+        <li><b>未完成提示</b>：存在校验错误时显示「还有 N 项未完成，请检查标红字段」；无错误时不占位。</li>
+        <li><b>上架说明</b>：提交后平台验号，验号通过自动上架；验号失败退回修改，不收取费用。</li>
+        <li>整列随页面吸顶，所有内容实时更新，无需手动刷新。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">15</span>原型交互</h3>
+      <ul>
+        <li>「原型控制台」：切换布局方案、模拟隐藏区服 / 运营商、模拟发布提示与字段提示语未配置、演示必填校验、查看方案对比。</li>
+        <li>「需求说明」即本面板，随时可查看；两块面板互斥展开。</li>
+      </ul>
+    </section>
+
+    <section class="doc-sec">
+      <h3><span class="no">16</span>与当前线上 UI 的对比</h3>
+      <ul>
+        <li><b>信息组织</b>：线上为单列长表单，字段多、滚动距离长，填写中容易迷失位置；新 UI 用分区卡片 + 左侧目录 + 右侧发布清单，随时知道「在哪一区、填了多少、还差什么」。</li>
+        <li><b>交互效率</b>：线上选项反馈弱、多选查找靠逐行扫；新 UI 选项卡等宽等高、选中态清晰，多选支持搜索与「展开全部」，并给出「已选(N)」计数。</li>
+        <li><b>子选项体验</b>：线上子选项与父选项关系不直观、易漏填；新 UI 以浮层承载，确认后才生效、必选项拦截校验，未选子项时父选项不显示选中态，避免误判。</li>
+        <li><b>错误处理</b>：线上多为提交后集中提示，需要自己回头找；新 UI 逐项标红、自动滚动定位首个错误，错误在收起分区或更多信息内时先展开再定位。</li>
+        <li><b>关键信息可见性</b>：旧 UI 已支持服务费与预计到手实时试算；新 UI 在此基础上强化呈现——价格区、右侧发布清单与底部操作栏三处同步，并与上架说明同屏，核对费用无需来回切换位置。</li>
+        <li><b>提示语呈现</b>：旧 UI 提示语同样支持后台配置，但展示位置与样式未作统一（有的在字段旁、有的在控件下方，字号与颜色不一致）；新 UI 统一为控件下方一行灰色提示语，位置、字号、颜色保持一致，并可在提示语后配置跳转链接；顶部发布提示仍由后台配置开关控制，未配置时不占位。</li>
+        <li><b>样式统一</b>：线上控件样式不一、视觉层级偏弱；新 UI 统一卡片圆角、等宽等高控件与间距，信息层级更清晰。</li>
+        <li><b>色彩搭配</b>：线上以大面积灰色与蓝色链接为主，重点不突出；新 UI 以品牌橙红 <b>#ff4d2a</b> 作为唯一强调色，选中态用浅红 <b>#fff2ee</b>，价格与到手金额橙色强调，白卡片配浅灰底色拉开层级，视觉更聚焦且不刺眼。</li>
+        <li><b>用户习惯</b>：保留原有分区命名、一行一字段的填写顺序与 7881 顶部导航，老用户无需重新学习；新增的目录、发布清单为辅助信息，不打断原有填写路径。</li>
+        <li><b>熟练用户提效</b>：连续发布的商户可切换方案 B 平铺布局，填写路径最短；两种布局共用同一套字段与校验，习惯切换无成本。</li>
+        <li><b>为什么更好</b>：更少的遗漏与返工（进度、必填、错误全程可见），更短的填写路径（搜索、子选项浮层、平铺模式），更低的认知负担（分区 + 目录 + 吸顶游戏信息），更透明的交易预期（服务费与到手多处同步可见、验号与上架说明同屏），最终减少发布失败与咨询成本、提升上架效率与交易信任。</li>
+      </ul>
+    </section>
+
+    <div class="doc-note">本页面为交互原型：数据均为 mock，不产生真实订单与扣费；服务费规则待业务确认后替换。</div>
+  </div>
+  <div class="dock-body" id="dockBody" hidden>
+    <div class="dock-row">
+      <span class="dock-label">布局方案</span>
+      <div class="scheme-switch" role="tablist" aria-label="布局方案">
+        <button type="button" class="scheme-btn is-active" data-scheme="A" role="tab" aria-selected="true">方案 A · 分区</button>
+        <button type="button" class="scheme-btn" data-scheme="B" role="tab" aria-selected="false">方案 B · 平铺</button>
+      </div>
+    </div>
+    <div class="dock-row">
+      <span class="dock-label">区服信息</span>
+      <label class="dock-check">
+        <input type="checkbox" id="hideRegion" />
+        <span>隐藏区服</span>
+      </label>
+      <label class="dock-check">
+        <input type="checkbox" id="hideOperator" />
+        <span>隐藏运营商</span>
+      </label>
+    </div>
+    <div class="dock-row">
+      <span class="dock-label">发布提示</span>
+      <label class="dock-check">
+        <input type="checkbox" id="noticeConfig" checked />
+        <span>后台已配置</span>
+      </label>
+      <span class="dock-hint">取消勾选=后台未配置，隐藏提示</span>
+    </div>
+    <div class="dock-row">
+      <span class="dock-label">字段提示语</span>
+      <label class="dock-check">
+        <input type="checkbox" id="tipConfig" checked />
+        <span>后台已配置</span>
+      </label>
+      <span class="dock-hint">取消勾选=后台未配置，隐藏全部字段提示语</span>
+    </div>
+    <div class="dock-row dock-btns">
+      <button type="button" class="text-btn" id="demoValidate">演示必填校验</button>
+      <button type="button" class="text-btn" id="toggleCompare" aria-expanded="false">方案对比</button>
+    </div>
+    <div class="compare" id="comparePanel" hidden>
+      <div class="cmp-line"><b>方案 A · 分区</b>左侧锚点 + 分区卡片 + 右侧发布清单，适合首次发布、低频卖家与未成年人，错误更好定位。</div>
+      <div class="cmp-line"><b>方案 B · 平铺</b>单列 + 类型标签 + 顶部步骤锚点，适合熟练商户，填写路径最短。</div>
+      <div class="cmp-note">综合建议：默认 A；连续发布 3 单以上的商户可记忆「高效平铺」偏好。两套方案共用同一套校验与选项卡控件。</div>
+    </div>
+  </div>
+</div>
+
+<!-- 上传 -->
+<input type="file" id="fileInput" accept="image/*" multiple hidden />
+<!-- 子选项浮层 -->
+<div class="sub-pop" id="subPop" hidden></div>
+<!-- 选项提示（悬停即时显示） -->
+<div class="tab-tip" id="tabTip" role="tooltip" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 成功弹窗 -->
+<div class="modal-veil" id="successModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="successTitle">
+    <div class="modal-head">
+      <h3 id="successTitle">提交成功（原型演示）</h3>
+      <button type="button" class="modal-x" id="modalClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="success-mark" aria-hidden="true">✓</div>
+      <p class="modal-lead">商品已提交验号，验号通过后自动上架。</p>
+      <dl class="modal-list" id="successList"></dl>
+      <p class="modal-tip">本页面为交互原型，不会产生真实订单与扣费。</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn primary" id="modalOk">知道了</button>
+    </div>
+  </div>
+</div>
+
+<script src="mock.js?v=20261217zi"></script>
+<script src="app.js?v=20261217zi"></script>
+</body>
+</html>
