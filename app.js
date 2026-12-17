@@ -1,0 +1,1324 @@
+/* =========================================================
+   7881 发布表单优化原型 · 交互
+   方案 A：分区填写　方案 B：全部平铺
+   ========================================================= */
+
+const $ = function (sel, root) { return (root || document).querySelector(sel); };
+const $$ = function (sel, root) {
+  return Array.prototype.slice.call((root || document).querySelectorAll(sel));
+};
+
+const state = {
+  scheme: 'A',
+  values: JSON.parse(JSON.stringify(DEMO_VALUES)),
+  media: DEMO_MEDIA.slice(),
+  errors: {},
+  showPwd: false,
+  moreOpen: false,
+  noticeConfigured: true,
+  fieldTips: true,
+  pop: null
+};
+
+state.values.subs = state.values.subs || {};
+
+/* ---------------- 工具 ---------------- */
+
+function esc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function toast(msg, isError) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.toggle('error', !!isError);
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function () { el.classList.remove('show'); }, 2400);
+}
+
+function allFields() {
+  const arr = [];
+  GROUPS.forEach(function (g) { g.fields.forEach(function (f) { arr.push(f); }); });
+  return arr;
+}
+
+function findField(id) {
+  return allFields().filter(function (f) { return f.id === id; })[0] || null;
+}
+
+function requiredFields() {
+  return allFields().filter(function (f) { return f.required; });
+}
+
+function isFilled(f) {
+  const v = state.values[f.id];
+  if (f.type === 'multi') return Array.isArray(v) && v.length > 0;
+  return String(v == null ? '' : v).trim() !== '';
+}
+
+function mediaDone() {
+  return state.values.mediaSource === 'platform' || state.media.length > 0;
+}
+
+function toggleSection(card) {
+  if (!card) return;
+  const collapsed = card.classList.toggle('is-collapsed');
+  const btn = card.querySelector('.section-fold');
+  if (btn) {
+    btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    btn.setAttribute('aria-label', (collapsed ? '展开' : '收起') + (btn.getAttribute('aria-label') || '').replace(/^(展开|收起)/, ''));
+  }
+  syncAnchorActive();
+}
+
+function expandSection(card) {
+  if (!card || !card.classList.contains('is-collapsed')) return;
+  card.classList.remove('is-collapsed');
+  const btn = card.querySelector('.section-fold');
+  if (btn) {
+    btn.setAttribute('aria-expanded', 'true');
+    const nameEl = card.querySelector('.section-title h2');
+    btn.setAttribute('aria-label', '收起' + (nameEl ? nameEl.textContent : '分区'));
+  }
+}
+
+function completedCount() {
+  let n = 0;
+  if (mediaDone()) n++;
+  requiredFields().forEach(function (f) { if (isFilled(f)) n++; });
+  if (state.values.agreement) n++;
+  return n;
+}
+
+function requiredCount() {
+  return requiredFields().length + 2;
+}
+
+function errorText(f) {
+  if (f.type === 'tabs' || f.type === 'multi') return '请选择' + f.label;
+  return '请填写' + f.label;
+}
+
+function resolvedTradeTime() {
+  if (state.values.tradeTime === '自定义') {
+    const s = state.values.tradeStart;
+    const e = state.values.tradeEnd;
+    if (!s || !e) return '自定义时间待完善';
+    return s + '-' + (e <= s ? '次日' : '') + e;
+  }
+  return state.values.tradeTime || '待选择';
+}
+
+/* 顶部游戏信息：区服与运营商以「/」拼接，后台可分别隐藏 */
+function syncGameMeta() {
+  const el = $('#gameMeta');
+  if (!el) return;
+  const parts = [];
+  if (GAME.showRegion && GAME.region) parts.push(GAME.region);
+  if (GAME.showOperator && GAME.operator) parts.push(GAME.operator);
+  if (!parts.length) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  el.innerHTML = '区服信息　<b>' + esc(parts.join(' / ')) + '</b>';
+}
+
+/* 自定义时间的简要展示，跨天标记「次日」 */
+function tradeTimeBrief() {
+  if (state.values.tradeTime !== '自定义') return '';
+  const s = state.values.tradeStart;
+  const e = state.values.tradeEnd;
+  if (!s || !e) return '';
+  return s + '-' + (e <= s ? '次日' : '') + e;
+}
+
+function timePopHtml() {
+  return '<div class="sub-pop-head">' +
+      '<b>自定义交易时间</b>' +
+      '<span class="sub-pop-label">支持跨天，如 22:00 至 02:00</span>' +
+    '</div>' +
+    '<div class="custom-time">' +
+      '<input type="time" class="time-input" data-act="time-draft" data-part="start" value="' + esc(state.values.tradeStart || '10:00') + '" aria-label="开始时间" />' +
+      '<span class="time-sep">至</span>' +
+      '<input type="time" class="time-input" data-act="time-draft" data-part="end" value="' + esc(state.values.tradeEnd || '22:00') + '" aria-label="结束时间" />' +
+    '</div>' +
+    '<div class="sub-pop-foot">' +
+      '<button type="button" class="sub-clear" data-act="time-cancel">取消</button>' +
+      '<button type="button" class="btn primary sm" data-act="time-ok">确认</button>' +
+    '</div>';
+}
+
+function eyeSvg(hidden) {
+  if (hidden) {
+    return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M3 3l18 18"/><path d="M10.6 6.2A9.7 9.7 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.2 2.9"/>' +
+      '<path d="M6.1 8.3A16.6 16.6 0 0 0 3 12s4 6 9 6a9.4 9.4 0 0 0 3.7-.8"/>' +
+      '<path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  }
+  return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/></svg>';
+}
+
+/* ---------------- 渲染 ---------------- */
+
+function render() {
+  const root = $('#formRoot');
+  closeSubPop();
+  if (state.scheme === 'A') {
+    root.innerHTML = renderLayoutA();
+  } else {
+    root.innerHTML = renderLayoutB();
+  }
+  updateChrome();
+  initTabsWraps();
+  syncPickedCountsAll();
+  bindScrollSpy();
+}
+
+/* ---------- 商品截图 ---------- */
+
+function mediaHtml() {
+  const platform = state.values.mediaSource === 'platform';
+  const items = state.media.map(function (m) {
+    return '<div class="media-item">' +
+      '<img src="' + m.src + '" alt="' + esc(m.name) + '" />' +
+      '<span class="media-label">' + esc(m.name) + '</span>' +
+      '<button type="button" class="media-del" data-act="media-del" data-id="' + esc(m.id) + '" aria-label="删除截图">×</button>' +
+    '</div>';
+  }).join('');
+
+  const sourceTabs = '<div class="media-source-row">' +
+    '<div class="tabs media-source" role="radiogroup" aria-label="截图方式">' +
+      '<button type="button" class="tab" role="radio" aria-checked="' + (!platform) + '" data-act="media-source" data-value="self">自主截图</button>' +
+      '<button type="button" class="tab" role="radio" aria-checked="' + platform + '" data-act="media-source" data-value="platform">平台截图</button>' +
+    '</div>' +
+    '<span class="source-note">' + (platform ? '验号时由平台自动截取，无需上传' : '自行上传，最多 100 张') + '</span>' +
+  '</div>';
+
+  const selfBody =
+    '<div class="media-grid">' + items +
+      '<button type="button" class="media-add" data-act="media-add">' +
+        '<span class="plus">+</span><span>上传截图</span></button>' +
+    '</div>' +
+    '<p class="media-note">请优先上传【特勤处】【总资产】截图，最多 100 张；<b>清晰的资产与特勤处截图可获得更高曝光</b>。</p>';
+
+  const platformBody =
+    '<div class="platform-shot">' +
+      '<div class="platform-shot-head"><span class="ps-badge">平台截图</span><b>验号时自动截取关键页面</b></div>' +
+      '<p>平台在验号过程中自动截取账号实拍图，卖家无需上传，截图更可信、纠纷更少。</p>' +
+      '<div class="ps-chips">' +
+        '<span>特勤处</span><span>总资产</span><span>仓库</span><span>干员与皮肤</span><span>近战武器</span>' +
+      '</div>' +
+      '<p class="ps-tip">如需补充展示其他页面，可切换为「自主截图」上传。</p>' +
+    '</div>';
+
+  const mediaErr = state.errors.media;
+  const body =
+    sourceTabs +
+    (platform ? platformBody : selfBody) +
+    '<div class="media-error field-error' + (mediaErr ? ' show' : '') + '">' + esc(mediaErr || '请至少上传 1 张商品截图') + '</div>';
+
+  return '<div class="media-row">' + body + '</div>';
+}
+
+/* ---------- 选项卡 ---------- */
+
+function subConf(fieldId, parent) {
+  const map = SUB_OPTIONS[fieldId];
+  return (map && map[parent]) || null;
+}
+
+function subValueText(fieldId, parent) {
+  const conf = subConf(fieldId, parent);
+  if (!conf) return '';
+  const store = state.values.subs[fieldId] || {};
+  const cur = store[parent];
+  if (conf.type === 'multi') return Array.isArray(cur) ? cur.join('、') : '';
+  return cur || '';
+}
+
+function subErrorHtml(f) {
+  let msg = '';
+  Object.keys(state.errors).some(function (k) {
+    if (k.indexOf('sub:' + f.id + ':') !== 0) return false;
+    msg = state.errors[k];
+    return true;
+  });
+  return msg ? '<div class="field-error show sub-error">' + esc(msg) + '</div>' : '';
+}
+
+function subExtrasHtml(f) {
+  return subErrorHtml(f);
+}
+
+function subPopHtml(f, parent, conf) {
+  const single = conf.type !== 'multi';
+  const store = state.values.subs[f.id] || {};
+  const cur = store[parent];
+  const curArr = single ? [String(cur == null ? '' : cur)] : (Array.isArray(cur) ? cur : []);
+  const btns = conf.options.map(function (o) {
+    const on = curArr.indexOf(o) > -1;
+    return '<button type="button" class="tab" role="' + (single ? 'radio' : 'checkbox') + '" ' +
+      'aria-checked="' + on + '" data-act="sub" data-field="' + f.id + '" data-parent="' + esc(parent) + '" ' +
+      'data-sub-type="' + (single ? 'single' : 'multi') + '" data-value="' + esc(o) + '">' + esc(o) + '</button>';
+  }).join('');
+
+  return '<div class="sub-pop-head">' +
+      '<b>' + esc(parent) + '</b>' +
+      '<span class="sub-pop-type">' + (single ? '单选' : '多选') + '</span>' +
+    '</div>' +
+    '<div class="tabs sub-pop-tabs" role="' + (single ? 'radiogroup' : 'group') + '" aria-label="' + esc(conf.label) + '">' + btns + '</div>' +
+    '<div class="sub-pop-foot">' +
+      '<button type="button" class="sub-clear" data-act="sub-clear" data-field="' + f.id + '" data-parent="' + esc(parent) + '">取消选择</button>' +
+      '<button type="button" class="btn primary sm" data-act="sub-ok">确认</button>' +
+    '</div>';
+}
+
+function openSubPop(fieldId, parent, anchorEl) {
+  const f = findField(fieldId);
+  const conf = subConf(fieldId, parent);
+  if (!f || !conf) return;
+  state.pop = { fieldId: fieldId, parent: parent, anchor: anchorEl };
+  const pop = $('#subPop');
+  pop.innerHTML = subPopHtml(f, parent, conf);
+  pop.hidden = false;
+  positionSubPop(anchorEl, pop);
+}
+
+function positionSubPop(anchorEl, pop) {
+  if (!anchorEl || !document.body.contains(anchorEl)) { closeSubPop(); return; }
+  const r = anchorEl.getBoundingClientRect();
+  pop.style.top = '0px';
+  pop.style.left = '0px';
+  const pr = pop.getBoundingClientRect();
+  const gap = 8;
+  const margin = 12;
+  const below = window.innerHeight - r.bottom;
+  const above = r.top;
+  const up = below < pr.height + gap + margin && above > below;
+  let top = up ? r.top - pr.height - gap : r.bottom + gap;
+  top = Math.max(margin, Math.min(top, window.innerHeight - pr.height - margin));
+  const left = Math.max(margin, Math.min(r.left, window.innerWidth - pr.width - margin));
+  pop.style.top = top + 'px';
+  pop.style.left = left + 'px';
+  pop.classList.toggle('is-up', up);
+}
+
+function closeSubPop() {
+  const pop = $('#subPop');
+  if (pop) { pop.hidden = true; pop.innerHTML = ''; }
+  state.pop = null;
+}
+
+function closeNoticeDetail() {
+  const panel = $('#noticeDetail');
+  if (!panel || panel.hidden) return;
+  panel.hidden = true;
+  const btn = $('#noticeDetailBtn');
+  if (btn) {
+    btn.setAttribute('aria-expanded', 'false');
+    btn.textContent = '详情';
+  }
+}
+
+function refreshSubPop() {
+  if (!state.pop) return;
+  const f = findField(state.pop.fieldId);
+  const conf = subConf(state.pop.fieldId, state.pop.parent);
+  if (!f || !conf) { closeSubPop(); return; }
+  const pop = $('#subPop');
+  pop.innerHTML = subPopHtml(f, state.pop.parent, conf);
+  positionSubPop(state.pop.anchor, pop);
+}
+
+function refreshSubExtras(id) {
+  const f = findField(id);
+  if (!f) return;
+  $$('[data-sub-extras="' + id + '"]').forEach(function (box) {
+    box.innerHTML = subExtrasHtml(f);
+  });
+  const wrap = $('#field-' + id);
+  if (wrap) {
+    const hasSubErr = Object.keys(state.errors).some(function (k) {
+      return k.indexOf('sub:' + id + ':') === 0;
+    });
+    wrap.classList.toggle('has-sub-error', hasSubErr);
+  }
+}
+
+function tabsHtml(f) {
+  const multi = f.type === 'multi';
+  const val = state.values[f.id];
+  const selected = multi ? (Array.isArray(val) ? val : []) : [String(val == null ? '' : val)];
+  const subMap = SUB_OPTIONS[f.id] || {};
+  const inner = '<div class="tabs" role="' + (multi ? 'group' : 'radiogroup') + '" aria-label="' + esc(f.label) + '">' +
+    f.options.map(function (opt) {
+      const picked = selected.indexOf(opt) > -1;
+      const subText = picked ? subValueText(f.id, opt) : '';
+      const on = picked && (!subMap[opt] || !!subText);
+      const brief = f.id === 'tradeTime' && opt === '自定义' ? tradeTimeBrief() : '';
+      return '<button type="button" class="tab" role="' + (multi ? 'checkbox' : 'radio') + '" ' +
+        'aria-checked="' + on + '" data-act="' + (multi ? 'multi' : 'pick') + '" ' +
+        'data-field="' + f.id + '" data-value="' + esc(opt) + '"' +
+        (subText ? ' data-tip="已选：' + esc(subText) + '"' : '') + '>' +
+        '<span class="tab-label">' + esc(opt) + '</span>' + (brief ? '<span class="tab-brief">' + esc(brief) + '</span>' : '') +
+        (subMap[opt] ? '<span class="tab-caret" aria-hidden="true"></span>' : '') +
+      '</button>';
+    }).join('') +
+  '</div>' +
+  '<div class="sub-extras" data-sub-extras="' + f.id + '">' + subExtrasHtml(f) + '</div>';
+
+  if (!multi) return inner;
+
+  return '<div class="tabs-wrap" data-tabs-wrap="' + f.id + '">' +
+    '<input type="search" class="tabs-search" placeholder="搜索选项" data-act="search" data-field="' + f.id + '" hidden />' +
+    inner +
+    '<div class="tabs-empty" hidden>未找到匹配选项</div>' +
+    '<div class="tabs-foot">' +
+      '<button type="button" class="tabs-more" data-act="expand" data-field="' + f.id + '" hidden>展开全部</button>' +
+    '</div>' +
+  '</div>';
+}
+
+function syncPickedCount(id) {
+  $$('[data-picked-for="' + id + '"]').forEach(function (el) {
+    const v = state.values[id];
+    const n = Array.isArray(v)
+      ? v.filter(function (opt) { return !subConf(id, opt) || !!subValueText(id, opt); }).length
+      : 0;
+    el.textContent = n ? '已选(' + n + ')' : '';
+  });
+}
+
+function syncPickedCountsAll() {
+  $$('[data-picked-for]').forEach(function (el) {
+    syncPickedCount(el.getAttribute('data-picked-for'));
+  });
+}
+
+function initTabsWraps() {
+  $$('.tabs-wrap').forEach(function (wrap) {
+    const tabs = wrap.querySelector('.tabs');
+    if (!tabs) return;
+    const chip = tabs.querySelector('.tab');
+    const chipH = chip ? chip.offsetHeight : 38;
+    const limit = chipH * 3 + 16;
+    const over = tabs.scrollHeight > limit + 2;
+    wrap.setAttribute('data-over', over ? '1' : '0');
+    wrap.classList.toggle('has-overflow', over);
+    const search = wrap.querySelector('.tabs-search');
+    if (search) search.hidden = !over;
+    const more = wrap.querySelector('.tabs-more');
+    if (more) { more.hidden = !over; more.textContent = '展开全部'; }
+    const foot = wrap.querySelector('.tabs-foot');
+    if (foot) foot.hidden = !over;
+  });
+}
+
+function filterTabs(input) {
+  const wrap = input.closest('.tabs-wrap');
+  if (!wrap) return;
+  const q = input.value.trim().toLowerCase();
+  const id = wrap.getAttribute('data-tabs-wrap');
+  const val = state.values[id];
+  const picked = Array.isArray(val) ? val : [];
+  let visible = 0;
+  $$('.tabs .tab', wrap).forEach(function (btn) {
+    const name = String(btn.getAttribute('data-value') || '').toLowerCase();
+    const on = picked.indexOf(btn.getAttribute('data-value')) > -1;
+    const hide = !!q && !on && name.indexOf(q) === -1;
+    btn.classList.toggle('is-hidden', hide);
+    if (!hide) visible++;
+  });
+  const empty = wrap.querySelector('.tabs-empty');
+  if (empty) empty.hidden = !q || visible > 0;
+}
+
+function controlHtml(f) {
+  if (f.type === 'tabs' || f.type === 'multi') {
+    return tabsHtml(f);
+  }
+
+  if (f.type === 'password') {
+    return '<div class="password-wrap">' +
+      '<input type="' + (state.showPwd ? 'text' : 'password') + '" data-act="input" data-field="' + f.id + '" ' +
+        'placeholder="' + esc(f.placeholder || '') + '" value="' + esc(state.values[f.id] || '') + '" autocomplete="new-password" />' +
+      '<button type="button" class="pwd-toggle" data-act="toggle-pwd" aria-label="' + (state.showPwd ? '隐藏密码' : '显示密码') + '">' +
+        eyeSvg(!state.showPwd) +
+      '</button>' +
+    '</div>';
+  }
+
+  if (f.type === 'money') {
+    return '<div class="control money">' +
+      '<span class="currency">¥</span>' +
+      '<input type="text" inputmode="decimal" data-act="input" data-field="' + f.id + '" ' +
+        'placeholder="' + esc(f.placeholder || '') + '" value="' + esc(state.values[f.id] || '') + '" />' +
+    '</div>';
+  }
+
+  const unit = f.unit ? '<span class="unit">' + esc(f.unit) + '</span>' : '';
+  const numeric = f.type === 'number';
+  return '<div class="control' + (f.unit ? ' has-unit' : '') + '">' +
+    '<input type="text" ' + (numeric ? 'inputmode="decimal" ' : (f.type === 'tel' ? 'inputmode="tel" ' : '')) +
+      'data-act="input" data-field="' + f.id + '" placeholder="' + esc(f.placeholder || '') + '" ' +
+      'value="' + esc(state.values[f.id] || '') + '" />' + unit +
+  '</div>';
+}
+
+function fieldHtml(f, badge) {
+  const err = state.errors[f.id];
+  const hasSubErr = Object.keys(state.errors).some(function (k) {
+    return k.indexOf('sub:' + f.id + ':') === 0;
+  });
+  const tipLink = f.hint && state.fieldTips && f.hintLink
+    ? ' <a class="field-hint-link" href="' + esc(f.hintLink.href) + '" target="_blank" rel="noopener">' + esc(f.hintLink.text) + '</a>'
+    : '';
+  const hint = f.hint && state.fieldTips ? '<div class="field-hint">' + f.hint + tipLink + '</div>' : '';
+  const badgeHtml = badge ? '<span class="type-badge">' + badge + '</span>' : '';
+  return '<div class="field' + (err ? ' has-error' : '') + (hasSubErr ? ' has-sub-error' : '') + '" data-field="' + f.id + '" id="field-' + f.id + '">' +
+    '<div class="field-row">' +
+      '<div class="field-label">' +
+        (f.required ? '<span class="req">*</span>' : '') + esc(f.label) + badgeHtml +
+        (f.type === 'multi' ? '<span class="picked-count" data-picked-for="' + f.id + '"></span>' : '') +
+      '</div>' +
+      '<div class="field-ctrl">' + controlHtml(f) + hint +
+        '<div class="field-error" data-error-for="' + f.id + '">' + esc(err || errorText(f)) + '</div>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function groupFieldsHtml(g, badge) {
+  const fields = g.fields.filter(function (f) { return !f.advanced; })
+    .map(function (f) { return fieldHtml(f, badge); }).join('');
+  return fields + (g.key === 'trade' ? '<div class="price-calc" id="priceCalc">' + priceCalcBody() + '</div>' : '');
+}
+
+function advancedFieldsHtml(g) {
+  return g.fields.filter(function (f) { return f.advanced; })
+    .map(function (f) { return fieldHtml(f); }).join('');
+}
+
+function moreHtml(g) {
+  const hasRequired = g.fields.some(function (f) { return f.advanced && f.required; });
+  return '<div class="more-wrap">' +
+    '<button type="button" class="more-toggle" data-act="toggle-more" aria-expanded="' + (state.moreOpen ? 'true' : 'false') + '">' +
+      '<span class="more-title">更多信息</span>' +
+      (hasRequired ? '<span class="more-req">含必填</span>' : '') +
+      '<span class="more-caret" aria-hidden="true"></span>' +
+    '</button>' +
+    '<div class="more-body"' + (state.moreOpen ? '' : ' hidden') + '>' + advancedFieldsHtml(g) + '</div>' +
+  '</div>';
+}
+
+/* ---------- 费用试算 ---------- */
+
+const FEE_RATE = 0.05;
+
+function priceNumbers() {
+  const price = Number(state.values.price || 0);
+  if (!isFinite(price) || price <= 0) return null;
+  const fee = Math.max(1, Math.round(price * FEE_RATE * 100) / 100);
+  const income = Math.max(0, Math.round((price - fee) * 100) / 100);
+  return { price: price, fee: fee, income: income };
+}
+
+function priceCalcBody() {
+  const n = priceNumbers();
+  if (!n) return '<span class="calc-empty">填写售价后自动计算服务费与预计到手</span>';
+  return '<span class="calc-item">服务费（' + Math.round(FEE_RATE * 100) + '%）<b>− ¥' + n.fee.toFixed(2) + '</b></span>' +
+    '<span class="calc-item is-key">预计到手<b>¥' + n.income.toFixed(2) + '</b></span>';
+}
+
+/* ---------- 方案 A ---------- */
+
+function anchorListHtml() {
+  return GROUPS.map(function (g) {
+    if (g.key === 'media') {
+      return { key: g.key, name: g.name, count: (mediaDone() ? 1 : 0) + '/1', title: '截图方式（自主截图 / 平台截图）' };
+    }
+    const filled = g.fields.filter(isFilled).length;
+    return { key: g.key, name: g.name, count: filled + '/' + g.fields.length, title: '已填写 ' + filled + ' 项 / 共 ' + g.fields.length + ' 项' };
+  }).map(function (a, i) {
+    return '<button type="button" class="anchor-link' + (i === 0 ? ' is-active' : '') + '" data-act="scroll" data-target="' + a.key + '" title="' + esc(a.title) + '">' +
+      '<i></i><span>' + a.name + '</span><span class="cnt">' + a.count + '</span></button>';
+  }).join('');
+}
+
+function renderLayoutA() {
+  const total = requiredCount();
+  const done = completedCount();
+  const pct = Math.round(done / total * 100);
+
+  const anchorHtml = anchorListHtml();
+
+  const sections = GROUPS.map(function (g, i) {
+    const filled = g.fields.filter(isFilled).length;
+    const isMedia = g.key === 'media';
+    const cnt = isMedia ? (mediaDone() ? 1 : 0) + '/1' : filled + '/' + g.fields.length;
+    const body = isMedia
+      ? mediaHtml()
+      : groupFieldsHtml(g) + (g.key === 'seller' ? moreHtml(g) : '');
+    return '<section class="section-card" data-anchor="' + g.key + '" id="section-' + g.key + '">' +
+      '<div class="section-head">' +
+        '<div class="section-title">' +
+          '<span class="idx">' + (i + 1) + '</span><h2>' + g.name + '</h2>' +
+          '<span class="section-meta">' +
+            '<span class="cnt" title="已填写 ' + cnt + ' 项">' + cnt + '</span>' +
+            '<button type="button" class="section-fold" data-act="fold" aria-expanded="true" aria-label="收起' + g.name + '">' +
+              '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>' +
+            '</button>' +
+          '</span>' +
+        '</div>' +
+        '<p>' + g.desc + '</p>' +
+      '</div>' +
+      '<div class="section-body">' + body + '</div>' +
+    '</section>';
+  }).join('');
+
+  return '<div class="layout-a">' +
+    '<aside class="anchor-nav" aria-label="分区导航">' +
+      '<div class="anchor-title">填写进度（已填 / 全部）</div>' + anchorHtml +
+      '<div class="anchor-tip"><b>需要帮助？</b>资产与特勤处截图越清晰，验号越快；价格可参考同类商品。</div>' +
+    '</aside>' +
+    '<div class="form-main">' + sections + '</div>' +
+    '<aside class="summary-col" aria-label="发布清单">' +
+      '<div class="summary-card">' +
+        '<div class="summary-head"><h3>发布清单</h3><span>实时更新</span></div>' +
+        '<div class="summary-body">' +
+          '<div class="sum-price">¥ <span id="sumPrice">' + esc(state.values.price || '0') + '</span> <small>售价</small></div>' +
+          '<div class="sum-row"><span>服务费</span><b id="sumFee">¥0.00</b></div>' +
+          '<div class="sum-row"><span>预计到手</span><b id="sumIncome" class="sum-income">¥0.00</b></div>' +
+          '<div class="sum-row"><span>游戏</span><b>' + GAME.name + '</b></div>' +
+          '<div class="sum-row"><span>类目</span><b>' + GAME.category + '</b></div>' +
+          (GAME.showRegion ? '<div class="sum-row"><span>区服</span><b>' + esc(GAME.region) + '</b></div>' : '') +
+          (GAME.showOperator ? '<div class="sum-row"><span>运营商</span><b>' + esc(GAME.operator) + '</b></div>' : '') +
+          '<div class="sum-row"><span>商品截图</span><b id="sumMedia">' + (state.values.mediaSource === 'platform' ? '平台截图' : state.media.length + ' 张') + '</b></div>' +
+          '<div class="sum-row"><span>交易时间</span><b id="sumTime">' + esc(resolvedTradeTime()) + '</b></div>' +
+          '<div class="progress"><div class="progress-top"><span>必填完成度</span><span id="sumPct">' + done + '/' + total + '</span></div>' +
+            '<div class="progress-bar"><div class="progress-fill" id="sumFill" style="width:' + pct + '%"></div></div></div>' +
+          '<div class="summary-err" id="sumErr"></div>' +
+          '<div class="summary-tip"><b>上架说明</b><br/>提交后平台验号，验号通过自动上架；验号失败会退回修改，不收取费用。</div>' +
+        '</div>' +
+      '</div>' +
+    '</aside>' +
+  '</div>';
+}
+
+/* ---------- 方案 B ---------- */
+
+function renderLayoutB() {
+  const flatGroups = GROUPS.map(function (g) {
+    const body = g.key === 'media'
+      ? mediaHtml()
+      : groupFieldsHtml(g) + (g.key === 'seller' ? moreHtml(g) : '');
+    return '<div class="flat-group-head" data-anchor="' + g.key + '" id="section-' + g.key + '">' +
+        '<span class="bar"></span>' + g.name + '<span class="desc">' + g.desc + '</span>' +
+      '</div>' + body;
+  }).join('');
+
+  return '<div class="layout-b">' +
+    '<aside class="anchor-nav" aria-label="分区导航">' +
+      '<div class="anchor-title">填写进度（已填 / 全部）</div>' + anchorListHtml() +
+      '<div class="anchor-tip"><b>需要帮助？</b>资产与特勤处截图越清晰，验号越快；价格可参考同类商品。</div>' +
+    '</aside>' +
+    '<div class="form-main"><div class="flat-card">' + flatGroups + '</div></div>' +
+  '</div>';
+}
+
+/* ---------------- 交互更新 ---------------- */
+
+function clearError(id) {
+  if (!state.errors[id]) return;
+  delete state.errors[id];
+  const wrap = $('#field-' + id);
+  if (wrap) wrap.classList.remove('has-error');
+  refreshChrome();
+}
+
+function updateTabsDom(id) {
+  const f = findField(id);
+  if (!f) return;
+  const val = state.values[id];
+  const selected = f.type === 'multi' ? (Array.isArray(val) ? val : []) : [String(val == null ? '' : val)];
+  $$('.tab[data-field="' + id + '"][data-act="pick"], .tab[data-field="' + id + '"][data-act="multi"]').forEach(function (btn) {
+    const opt = btn.getAttribute('data-value');
+    const picked = selected.indexOf(opt) > -1;
+    const text = picked ? subValueText(id, opt) : '';
+    const on = picked && (!subConf(id, opt) || !!text);
+    btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    if (!subConf(id, opt)) return;
+
+    if (text) btn.setAttribute('data-tip', '已选：' + text);
+    else btn.removeAttribute('data-tip');
+  });
+  refreshSubExtras(id);
+  syncPickedCount(id);
+}
+
+function refreshChrome() {
+  updateChrome();
+}
+
+function updateChrome() {
+  const price = state.values.price || '0';
+  const done = completedCount();
+  const total = requiredCount();
+  const agree = $('#agreeCheck');
+  if (agree) agree.checked = !!state.values.agreement;
+  const barAgree = $('#barAgree');
+  if (barAgree) barAgree.classList.toggle('is-error', !!state.errors.agreement);
+  const barPrice = $('#barPrice');
+  if (barPrice) barPrice.textContent = price || '--';
+
+  const calc = priceNumbers();
+  const barFee = $('#barFee');
+  if (barFee) barFee.textContent = calc ? '服务费 ¥' + calc.fee.toFixed(2) : '服务费 ¥0.00';
+  const barIncome = $('#barIncome');
+  if (barIncome) barIncome.textContent = calc ? '预计到手 ¥' + calc.income.toFixed(2) : '预计到手 ¥0.00';
+  const priceCalc = $('#priceCalc');
+  if (priceCalc) priceCalc.innerHTML = priceCalcBody();
+
+  const sumPrice = $('#sumPrice');
+  if (sumPrice) sumPrice.textContent = price || '0';
+  const sumFee = $('#sumFee');
+  if (sumFee) sumFee.textContent = '¥' + (calc ? calc.fee.toFixed(2) : '0.00');
+  const sumIncome = $('#sumIncome');
+  if (sumIncome) sumIncome.textContent = '¥' + (calc ? calc.income.toFixed(2) : '0.00');
+  const sumMedia = $('#sumMedia');
+  if (sumMedia) {
+    sumMedia.textContent = state.values.mediaSource === 'platform' ? '平台截图' : state.media.length + ' 张';
+  }
+  const sumTime = $('#sumTime');
+  if (sumTime) sumTime.textContent = resolvedTradeTime();
+  const sumPct = $('#sumPct');
+  if (sumPct) sumPct.textContent = done + '/' + total;
+  const sumFill = $('#sumFill');
+  if (sumFill) sumFill.style.width = Math.round(done / total * 100) + '%';
+  const sumErr = $('#sumErr');
+  if (sumErr) {
+    const n = Object.keys(state.errors).length;
+    sumErr.textContent = n ? '还有 ' + n + ' 项未完成，请检查标红字段' : '';
+    sumErr.classList.toggle('show', n > 0);
+  }
+}
+
+/* ---------------- 校验 ---------------- */
+
+function validate() {
+  const errs = {};
+  if (!mediaDone()) errs.media = '请至少上传 1 张商品截图';
+
+  requiredFields().forEach(function (f) {
+    if (!isFilled(f)) errs[f.id] = errorText(f);
+  });
+
+  /* 子选项必选校验 */
+  allFields().forEach(function (f) {
+    const map = SUB_OPTIONS[f.id];
+    if (!map) return;
+    const val = state.values[f.id];
+    const selected = f.type === 'multi' ? (Array.isArray(val) ? val : []) : (val ? [String(val)] : []);
+    const store = state.values.subs[f.id] || {};
+    selected.forEach(function (opt) {
+      const conf = map[opt];
+      if (!conf || !conf.required) return;
+      const cur = store[opt];
+      const empty = conf.type === 'multi'
+        ? !(Array.isArray(cur) && cur.length)
+        : !String(cur == null ? '' : cur).trim();
+      if (empty) errs['sub:' + f.id + ':' + opt] = '请选择' + conf.label;
+    });
+  });
+
+  const price = Number(state.values.price);
+  if (state.values.price !== '' && (!isFinite(price) || price <= 0)) {
+    errs.price = '请输入大于 0 的商品价格';
+  }
+
+  const phone = String(state.values.phone || '').trim();
+  if (phone && !/^1\d{10}$/.test(phone)) errs.phone = '请输入正确的 11 位手机号';
+
+  if (state.values.tradeTime === '自定义') {
+    const s = state.values.tradeStart;
+    const e = state.values.tradeEnd;
+    if (!s || !e) errs.tradeTime = '请设置自定义交易时间的开始与结束';
+    else if (s === e) errs.tradeTime = '开始与结束时间不能相同';
+  }
+
+  if (!state.values.agreement) errs.agreement = '请先阅读并同意《卖家出售协议》';
+
+  state.errors = errs;
+  render();
+
+  if (errs.agreement) {
+    const barAgree = $('#barAgree');
+    if (barAgree) {
+      barAgree.classList.remove('is-shake');
+      void barAgree.offsetWidth;
+      barAgree.classList.add('is-shake');
+    }
+  }
+
+  const count = Object.keys(errs).length;
+  if (count) {
+    if (errs.agreement && count === 1) toast('请先勾选同意《卖家出售协议》', true);
+    else toast('还有 ' + count + ' 项未完成，请检查标红字段', true);
+    setTimeout(function () {
+      let first = document.querySelector('.field.has-error, .field.has-sub-error, .media-error.show');
+      if (!first) return;
+      /* 错误字段在收起的分区内 → 先展开分区 */
+      const card = first.closest('.section-card');
+      if (card) expandSection(card);
+      /* 错误字段在「更多信息」内 → 展开更多信息后重新定位 */
+      const more = first.closest('.more-wrap');
+      if (more && !state.moreOpen) {
+        state.moreOpen = true;
+        render();
+        first = document.querySelector('.field.has-error, .field.has-sub-error, .media-error.show');
+      }
+      if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+    return false;
+  }
+  return true;
+}
+
+/* ---------------- 提交 ---------------- */
+
+function submit() {
+  if (!validate()) return;
+  const list = $('#successList');
+  list.innerHTML =
+    '<div><dt>游戏信息</dt><dd>' + GAME.name +
+      (GAME.showRegion ? ' · ' + esc(GAME.region) : '') +
+      (GAME.showOperator ? ' · ' + esc(GAME.operator) : '') + '</dd></div>' +
+    '<div><dt>类目</dt><dd>' + GAME.category + '</dd></div>' +
+    '<div><dt>售价</dt><dd>¥ ' + esc(state.values.price) + '</dd></div>' +
+    '<div><dt>商品截图</dt><dd>' + (state.values.mediaSource === 'platform' ? '平台截图' : state.media.length + ' 张') + '</dd></div>' +
+    '<div><dt>交易时间</dt><dd>' + esc(resolvedTradeTime()) + '</dd></div>' +
+    '<div><dt>联系手机</dt><dd>' + esc(state.values.phone) + '</dd></div>';
+  $('#successModal').hidden = false;
+}
+
+/* ---------------- 事件 ---------------- */
+
+function stickyHeight() {
+  const sticky = $('#stickyTop');
+  return sticky ? sticky.offsetHeight : 112;
+}
+
+let spyBound = false;
+
+function syncAnchorActive() {
+  const links = $$('.anchor-link');
+  const secs = $$('[data-anchor]');
+  if (!links.length || !secs.length) return;
+  // 判定线取吸顶区底部，滚动时以「已越过判定线的最后一个分区」为准
+  const line = stickyHeight() + 60;
+  let key = secs[0].getAttribute('data-anchor');
+  secs.forEach(function (s) {
+    if (s.getBoundingClientRect().top <= line) key = s.getAttribute('data-anchor');
+  });
+  // 滚到页面底部时，末尾分区往往到不了判定线，直接选中最后一项
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+    key = secs[secs.length - 1].getAttribute('data-anchor');
+  }
+  links.forEach(function (l) {
+    l.classList.toggle('is-active', l.getAttribute('data-target') === key);
+  });
+}
+
+function bindScrollSpy() {
+  if (!$$('.anchor-link').length) return;
+  syncAnchorActive();
+  if (spyBound) return;
+  spyBound = true;
+  let ticking = false;
+  window.addEventListener('scroll', function () {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      syncAnchorActive();
+    });
+  }, { passive: true });
+  window.addEventListener('resize', syncAnchorActive);
+  // 刷新时浏览器会恢复滚动位置，load 后再校准一次高亮
+  window.addEventListener('load', syncAnchorActive);
+}
+
+function bindSticky() {
+  const sticky = $('#stickyTop');
+  if (!sticky) return;
+  const syncH = function () {
+    document.documentElement.style.setProperty('--sticky-h', sticky.offsetHeight + 'px');
+  };
+  syncH();
+  if (window.ResizeObserver) {
+    new ResizeObserver(syncH).observe(sticky);
+  } else {
+    window.addEventListener('resize', syncH);
+  }
+  const onScroll = function () {
+    sticky.classList.toggle('is-stuck', sticky.getBoundingClientRect().top <= 0.5);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('scroll', function () {
+    if (state.pop) closeSubPop();
+    hideTabTip();
+  }, { passive: true });
+  window.addEventListener('resize', function () {
+    if (state.pop) closeSubPop();
+  });
+  onScroll();
+}
+
+function showTabTip(el, text) {
+  const tip = $('#tabTip');
+  text = text || el.getAttribute('data-tip');
+  if (!tip || !text) return;
+  tip.textContent = text;
+  tip.hidden = false;
+  const r = el.getBoundingClientRect();
+  const tr = tip.getBoundingClientRect();
+  const gap = 8;
+  let top = r.top - tr.height - gap;
+  if (top < 8) top = Math.min(window.innerHeight - tr.height - 8, r.bottom + gap);
+  const left = Math.max(8, Math.min(r.left + r.width / 2 - tr.width / 2, window.innerWidth - tr.width - 8));
+  tip.style.top = Math.max(8, top) + 'px';
+  tip.style.left = left + 'px';
+}
+
+function hideTabTip() {
+  const tip = $('#tabTip');
+  if (tip) tip.hidden = true;
+}
+
+document.addEventListener('mouseover', function (e) {
+  /* 选项文字被省略号截断时，悬停选项任意区域都展示全名 */
+  const btn = e.target.closest('.tab');
+  const label = btn && btn.querySelector('.tab-label');
+  if (label && label.scrollWidth > label.clientWidth + 1) {
+    const extra = btn.getAttribute('data-tip');
+    showTabTip(btn, label.textContent + (extra ? ' · ' + extra : ''));
+    return;
+  }
+  const el = e.target.closest('[data-tip]');
+  if (!el || el.contains(e.relatedTarget)) return;
+  showTabTip(el);
+});
+
+document.addEventListener('mouseout', function (e) {
+  const btn = e.target.closest('.tab');
+  if (btn && !btn.contains(e.relatedTarget)) {
+    hideTabTip();
+    return;
+  }
+  const el = e.target.closest('[data-tip]');
+  if (!el || el.contains(e.relatedTarget)) return;
+  hideTabTip();
+});
+
+document.addEventListener('click', function (e) {
+  const t = e.target;
+  hideTabTip();
+
+  if (t.closest('.link')) {
+    e.preventDefault();
+    e.stopPropagation();
+    toast('协议内容为原型演示');
+    return;
+  }
+
+  if (state.pop && !t.closest('#subPop')) closeSubPop();
+
+  const fold = t.closest('[data-act="fold"]');
+  if (fold) {
+    toggleSection(fold.closest('.section-card'));
+    return;
+  }
+
+  const head = t.closest('.section-head');
+  if (head) {
+    toggleSection(head.closest('.section-card'));
+    return;
+  }
+
+  if (t.closest('#dockToggle')) {
+    const body = $('#dockBody');
+    body.hidden = !body.hidden;
+    t.closest('#dockToggle').setAttribute('aria-expanded', body.hidden ? 'false' : 'true');
+    if (!body.hidden) {
+      const doc = $('#docBody');
+      if (doc) doc.hidden = true;
+      const dt = $('#docToggle');
+      if (dt) dt.setAttribute('aria-expanded', 'false');
+    }
+    return;
+  }
+
+  if (t.closest('#docToggle')) {
+    const doc = $('#docBody');
+    doc.hidden = !doc.hidden;
+    t.closest('#docToggle').setAttribute('aria-expanded', doc.hidden ? 'false' : 'true');
+    if (!doc.hidden) {
+      const panel = $('#dockBody');
+      if (panel) panel.hidden = true;
+      const dt = $('#dockToggle');
+      if (dt) dt.setAttribute('aria-expanded', 'false');
+    }
+    return;
+  }
+
+  if (t.closest('#docClose')) {
+    $('#docBody').hidden = true;
+    const dt = $('#docToggle');
+    if (dt) dt.setAttribute('aria-expanded', 'false');
+    return;
+  }
+
+  const schemeBtn = t.closest('.scheme-btn');
+  if (schemeBtn) {
+    const s = schemeBtn.getAttribute('data-scheme');
+    if (s === state.scheme) return;
+    state.scheme = s;
+    $$('.scheme-btn').forEach(function (b) {
+      const on = b.getAttribute('data-scheme') === s;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    state.errors = {};
+    render();
+    toast('已切换为' + (s === 'A' ? '方案 A · 分区填写' : '方案 B · 全部平铺'));
+    return;
+  }
+
+  const scrollBtn = t.closest('[data-act="scroll"]');
+  if (scrollBtn) {
+    const key = scrollBtn.getAttribute('data-target');
+    const target = document.querySelector('[data-anchor="' + key + '"]');
+    if (target) {
+      $$('.anchor-link').forEach(function (l) {
+        l.classList.toggle('is-active', l.getAttribute('data-target') === key);
+      });
+      expandSection(target);
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    return;
+  }
+
+  const sourceBtn = t.closest('[data-act="media-source"]');
+  if (sourceBtn) {
+    const v = sourceBtn.getAttribute('data-value');
+    if (state.values.mediaSource === v) return;
+    state.values.mediaSource = v;
+    delete state.errors.media;
+    render();
+    toast(v === 'platform' ? '已切换为平台截图，验号时自动截取' : '已切换为自主截图，请上传截图');
+    return;
+  }
+
+  const expandBtn = t.closest('[data-act="expand"]');
+  if (expandBtn) {
+    const wrap = expandBtn.closest('.tabs-wrap');
+    if (wrap) {
+      const expanded = wrap.classList.toggle('is-expanded');
+      expandBtn.textContent = expanded ? '收起' : '展开全部';
+    }
+    return;
+  }
+
+  const pick = t.closest('[data-act="pick"]');
+  if (pick) {
+    const id = pick.getAttribute('data-field');
+    const val = pick.getAttribute('data-value');
+
+    if (id === 'tradeTime' && val === '自定义') {
+      state.pop = { fieldId: id, parent: val, anchor: pick, mode: 'time' };
+      const pop = $('#subPop');
+      pop.innerHTML = timePopHtml();
+      pop.hidden = false;
+      positionSubPop(pick, pop);
+      return;
+    }
+
+    state.values[id] = val;
+    delete state.errors[id];
+    updateTabsDom(id);
+    updateChrome();
+    if (subConf(id, val)) { openSubPop(id, val, pick); return; }
+    if (id === 'tradeTime') render();
+    return;
+  }
+
+  const multi = t.closest('[data-act="multi"]');
+  if (multi) {
+    const id = multi.getAttribute('data-field');
+    const val = multi.getAttribute('data-value');
+    let arr = Array.isArray(state.values[id]) ? state.values[id].slice() : [];
+
+    if (subConf(id, val)) {
+      /* 有子选项：先打开浮层，确认后再记录父选项，未选子选项前不显示选中态 */
+      openSubPop(id, val, multi);
+      return;
+    }
+
+    if (val === '无') {
+      arr = arr.indexOf('无') > -1 ? [] : ['无'];
+    } else {
+      arr = arr.filter(function (v) { return v !== '无'; });
+      const i = arr.indexOf(val);
+      if (i > -1) arr.splice(i, 1); else arr.push(val);
+    }
+    state.values[id] = arr;
+    delete state.errors[id];
+    updateTabsDom(id);
+    updateChrome();
+    return;
+  }
+
+  if (t.closest('#backBtn')) {
+    if (window.history.length > 1) window.history.back();
+    else toast('已是第一页（原型演示）');
+    return;
+  }
+
+  if (t.closest('[data-act="sub-ok"]')) {
+    const pop = state.pop;
+    if (pop && pop.fieldId && pop.mode !== 'time') {
+      const id = pop.fieldId;
+      const parent = pop.parent;
+      const conf = subConf(id, parent);
+      const hasSub = !!subValueText(id, parent);
+      if (conf && conf.required && !hasSub) {
+        toast('请选择' + conf.label, true);
+        return;
+      }
+      const f = findField(id);
+      if (f) {
+        if (f.type === 'multi') {
+          let arr = Array.isArray(state.values[id]) ? state.values[id].slice() : [];
+          arr = arr.filter(function (v) { return v !== '无'; });
+          if (arr.indexOf(parent) === -1) arr.push(parent);
+          state.values[id] = arr;
+        } else {
+          state.values[id] = parent;
+        }
+        delete state.errors[id];
+        updateTabsDom(id);
+        updateChrome();
+      }
+    }
+    closeSubPop();
+    return;
+  }
+
+  if (t.closest('[data-act="time-cancel"]')) {
+    closeSubPop();
+    return;
+  }
+
+  if (t.closest('[data-act="time-ok"]')) {
+    const pop = $('#subPop');
+    const s = pop.querySelector('[data-part="start"]').value;
+    const e = pop.querySelector('[data-part="end"]').value;
+    if (!s || !e) { toast('请设置开始与结束时间', true); return; }
+    if (s === e) { toast('开始与结束时间不能相同', true); return; }
+    state.values.tradeTime = '自定义';
+    state.values.tradeStart = s;
+    state.values.tradeEnd = e;
+    delete state.errors.tradeTime;
+    closeSubPop();
+    render();
+    toast('交易时间已设置为 ' + tradeTimeBrief());
+    return;
+  }
+
+  const subClear = t.closest('[data-act="sub-clear"]');
+  if (subClear) {
+    const id = subClear.getAttribute('data-field');
+    const parent = subClear.getAttribute('data-parent');
+    const v = state.values[id];
+    if (Array.isArray(v)) {
+      state.values[id] = v.filter(function (x) { return x !== parent; });
+    } else if (v === parent) {
+      state.values[id] = '';
+    }
+    if (state.values.subs[id]) delete state.values.subs[id][parent];
+    delete state.errors['sub:' + id + ':' + parent];
+    closeSubPop();
+    updateTabsDom(id);
+    updateChrome();
+    return;
+  }
+
+  const sub = t.closest('[data-act="sub"]');
+  if (sub) {
+    const id = sub.getAttribute('data-field');
+    const parent = sub.getAttribute('data-parent');
+    const type = sub.getAttribute('data-sub-type');
+    const val = sub.getAttribute('data-value');
+    const store = state.values.subs[id] || (state.values.subs[id] = {});
+    const cur = store[parent];
+
+    if (type === 'single') {
+      store[parent] = cur === val ? '' : val;
+    } else {
+      const arr = Array.isArray(cur) ? cur.slice() : [];
+      const i = arr.indexOf(val);
+      if (i > -1) arr.splice(i, 1); else arr.push(val);
+      store[parent] = arr;
+    }
+
+    delete state.errors['sub:' + id + ':' + parent];
+    refreshSubPop();
+    updateTabsDom(id);
+    updateChrome();
+    return;
+  }
+
+  if (t.closest('[data-act="toggle-more"]')) {
+    state.moreOpen = !state.moreOpen;
+    render();
+    return;
+  }
+
+  if (t.closest('[data-act="toggle-pwd"]')) {
+    state.showPwd = !state.showPwd;
+    render();
+    return;
+  }
+
+  if (t.closest('[data-act="media-add"]')) {
+    $('#fileInput').click();
+    return;
+  }
+
+  const del = t.closest('[data-act="media-del"]');
+  if (del) {
+    const id = del.getAttribute('data-id');
+    state.media = state.media.filter(function (m) { return m.id !== id; });
+    delete state.errors.media;
+    render();
+    return;
+  }
+
+  if (t.closest('#noticeDetailBtn')) {
+    const panel = $('#noticeDetail');
+    const btn = t.closest('#noticeDetailBtn');
+    panel.hidden = !panel.hidden;
+    btn.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+    btn.textContent = panel.hidden ? '详情' : '收起';
+    return;
+  }
+
+  if (t.closest('#toggleCompare')) {
+    const panel = $('#comparePanel');
+    panel.hidden = !panel.hidden;
+    t.closest('#toggleCompare').setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+    return;
+  }
+
+  if (t.closest('#demoValidate')) {
+    state.values.gameAccount = '';
+    state.values.gamePassword = '';
+    state.values.agreement = false;
+    state.values.melee = [];
+    state.values.subs.operatorSkin = {};
+    state.values.mediaSource = 'self';
+    state.media = [];
+    state.errors = {};
+    render();
+    setTimeout(validate, 30);
+    return;
+  }
+
+  if (t.closest('#submitBtn')) { submit(); return; }
+
+  if (t.closest('#saveDraft')) {
+    toast('已保存草稿（原型演示）');
+    return;
+  }
+
+  if (t.closest('#modalClose') || t.closest('#modalOk') || t.id === 'successModal') {
+    $('#successModal').hidden = true;
+    return;
+  }
+});
+
+document.addEventListener('input', function (e) {
+  const search = e.target.closest('[data-act="search"]');
+  if (search) {
+    filterTabs(search);
+    return;
+  }
+
+  const input = e.target.closest('[data-act="input"]');
+  if (!input) return;
+  const id = input.getAttribute('data-field');
+  state.values[id] = input.value;
+  if (state.errors[id]) clearError(id);
+  updateChrome();
+});
+
+document.addEventListener('change', function (e) {
+  if (e.target.id === 'noticeConfig') {
+    state.noticeConfigured = e.target.checked;
+    $('#noticeBox').hidden = !e.target.checked;
+    if (!e.target.checked) closeNoticeDetail();
+    toast(e.target.checked ? '后台已配置发布提示，正常展示' : '后台未配置发布提示，模块已隐藏');
+    return;
+  }
+
+  if (e.target.id === 'tipConfig') {
+    state.fieldTips = e.target.checked;
+    render();
+    toast(e.target.checked ? '后台已配置字段提示语，正常展示' : '后台未配置字段提示语，已全部隐藏');
+    return;
+  }
+
+  if (e.target.id === 'hideRegion' || e.target.id === 'hideOperator') {
+    const hideRegion = e.target.id === 'hideRegion';
+    const checked = e.target.checked;
+    if (hideRegion) GAME.showRegion = !checked;
+    else GAME.showOperator = !checked;
+    syncGameMeta();
+    toast((hideRegion ? '区服' : '运营商') + (checked ? '已隐藏，顶部不展示' : '已展示'));
+    return;
+  }
+
+  const input = e.target.closest('[data-act="agree"]');
+  if (input) {
+    state.values.agreement = input.checked;
+    clearError('agreement');
+    const barAgree = $('#barAgree');
+    if (barAgree) barAgree.classList.remove('is-error');
+  }
+});
+
+$('#fileInput').addEventListener('change', function (e) {
+  const files = Array.prototype.slice.call(e.target.files || []);
+  files.forEach(function (file) {
+    if (!/^image\//.test(file.type)) return;
+    state.media.push({
+      id: 'up' + Date.now() + Math.random().toString(16).slice(2, 6),
+      name: file.name.replace(/\.[^.]+$/, ''),
+      src: URL.createObjectURL(file)
+    });
+  });
+  e.target.value = '';
+  delete state.errors.media;
+  render();
+  if (files.length) toast('已添加 ' + files.length + ' 张截图');
+});
+
+/* ---------------- 初始化 ---------------- */
+
+syncGameMeta();
+render();
+bindSticky();
