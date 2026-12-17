@@ -17,6 +17,7 @@ const state = {
   moreOpen: false,
   noticeConfigured: true,
   fieldTips: true,
+  titleConcat: true,
   pop: null
 };
 
@@ -39,6 +40,16 @@ function toast(msg, isError) {
   el.classList.add('show');
   clearTimeout(toast._t);
   toast._t = setTimeout(function () { el.classList.remove('show'); }, 2400);
+}
+
+/* 分区顺序由后台配置（SECTION_ORDER），未配置的分区按原顺序追加 */
+function orderedGroups() {
+  const order = typeof SECTION_ORDER === 'undefined' ? [] : SECTION_ORDER;
+  const map = {};
+  GROUPS.forEach(function (g) { map[g.key] = g; });
+  const list = order.map(function (k) { return map[k]; }).filter(function (g) { return !!g; });
+  GROUPS.forEach(function (g) { if (list.indexOf(g) === -1) list.push(g); });
+  return list;
 }
 
 function allFields() {
@@ -449,9 +460,49 @@ function filterTabs(input) {
   if (empty) empty.hidden = !q || visible > 0;
 }
 
+/* 卖家说：自动拼接垂直属性作为标题前缀，卖家留言合并为完整商品标题 */
+function titlePartText(c) {
+  const v = state.values[c.id];
+  if (v == null || v === '') return '';
+  if (Array.isArray(v)) {
+    const vals = v.filter(function (x) { return x !== '无'; });
+    if (!vals.length) return '';
+    return c.label + ' ' + vals.length + '个 ' + vals.join(',');
+  }
+  return c.label + ' ' + v + (c.unit || '');
+}
+
+function autoTitleBase() {
+  if (!state.titleConcat) return '';
+  const parts = (typeof TITLE_FIELDS === 'undefined' ? [] : TITLE_FIELDS)
+    .map(titlePartText)
+    .filter(function (t) { return !!t; });
+  return parts.length ? '【 ' + parts.join(' ') + '】' : '';
+}
+
+function finalTitle() {
+  const msg = String(state.values.sellerTitle || '').trim();
+  const base = autoTitleBase();
+  if (msg && base) return base + ' ' + msg;
+  return msg || base;
+}
+
 function controlHtml(f) {
   if (f.type === 'tabs' || f.type === 'multi') {
     return tabsHtml(f) + (f.id === 'tradeTime' ? tradeTimeSummaryHtml() : '');
+  }
+
+  if (f.type === 'title') {
+    const msg = String(state.values[f.id] || '');
+    const max = f.maxlength || 200;
+    return '<div class="title-field">' +
+      '<div class="title-input-wrap">' +
+        '<textarea rows="3" data-act="input" data-field="' + f.id + '" maxlength="' + max + '" ' +
+          'placeholder="' + esc(f.placeholder || '') + '">' + esc(msg) + '</textarea>' +
+        '<span class="title-count"><i id="titleCount">' + msg.length + '</i>/' + max + '</span>' +
+      '</div>' +
+      '<div class="title-preview"><span class="title-preview-label">标题预览</span><b id="titlePreview">' + esc(finalTitle() || '待填写') + '</b></div>' +
+    '</div>';
   }
 
   if (f.type === 'password') {
@@ -549,7 +600,7 @@ function priceCalcBody() {
 /* ---------- 方案 A ---------- */
 
 function anchorListHtml() {
-  return GROUPS.map(function (g) {
+  return orderedGroups().map(function (g) {
     if (g.key === 'media') {
       return { key: g.key, name: g.name, count: (mediaDone() ? 1 : 0) + '/1', title: '截图方式（自主截图 / 平台截图）' };
     }
@@ -568,7 +619,7 @@ function renderLayoutA() {
 
   const anchorHtml = anchorListHtml();
 
-  const sections = GROUPS.map(function (g, i) {
+  const sections = orderedGroups().map(function (g, i) {
     const filled = g.fields.filter(isFilled).length;
     const isMedia = g.key === 'media';
     const cnt = isMedia ? (mediaDone() ? 1 : 0) + '/1' : filled + '/' + g.fields.length;
@@ -624,7 +675,7 @@ function renderLayoutA() {
 /* ---------- 方案 B ---------- */
 
 function renderLayoutB() {
-  const flatGroups = GROUPS.map(function (g) {
+  const flatGroups = orderedGroups().map(function (g) {
     const body = g.key === 'media'
       ? mediaHtml()
       : groupFieldsHtml(g) + (g.key === 'seller' ? moreHtml(g) : '');
@@ -684,6 +735,12 @@ function updateChrome() {
   if (agree) agree.checked = !!state.values.agreement;
   const barAgree = $('#barAgree');
   if (barAgree) barAgree.classList.toggle('is-error', !!state.errors.agreement);
+
+  const titleCount = $('#titleCount');
+  if (titleCount) titleCount.textContent = String(state.values.sellerTitle || '').length;
+  const titlePreview = $('#titlePreview');
+  if (titlePreview) titlePreview.textContent = finalTitle() || '待填写';
+
   const barPrice = $('#barPrice');
   if (barPrice) barPrice.textContent = price || '--';
 
@@ -806,6 +863,7 @@ function submit() {
   if (!validate()) return;
   const list = $('#successList');
   list.innerHTML =
+    '<div><dt>商品标题</dt><dd>' + esc(finalTitle()) + '</dd></div>' +
     '<div><dt>游戏信息</dt><dd>' + GAME.name +
       (GAME.showRegion ? ' · ' + esc(GAME.region) : '') +
       (GAME.showOperator ? ' · ' + esc(GAME.operator) : '') + '</dd></div>' +
@@ -944,6 +1002,19 @@ document.addEventListener('click', function (e) {
     e.preventDefault();
     e.stopPropagation();
     toast('协议内容为原型演示');
+    return;
+  }
+
+  const side = t.closest('[data-side]');
+  if (side) {
+    toast(side.getAttribute('data-side') + '（原型演示）');
+    return;
+  }
+
+  const sfLink = t.closest('.sf-nav a');
+  if (sfLink) {
+    e.preventDefault();
+    toast(sfLink.textContent + '（原型演示）');
     return;
   }
 
@@ -1301,6 +1372,13 @@ document.addEventListener('change', function (e) {
     state.fieldTips = e.target.checked;
     render();
     toast(e.target.checked ? '后台已配置字段提示语，正常展示' : '后台未配置字段提示语，已全部隐藏');
+    return;
+  }
+
+  if (e.target.id === 'titleConcat') {
+    state.titleConcat = e.target.checked;
+    updateChrome();
+    toast(e.target.checked ? '后台已配置垂直属性拼接标题' : '后台已关闭垂直属性拼接，标题只展示卖家留言');
     return;
   }
 
