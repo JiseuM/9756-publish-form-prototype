@@ -18,7 +18,14 @@ const state = {
   noticeConfigured: true,
   fieldTips: true,
   titleConcat: true,
-  pop: null
+  pop: null,
+  roleIndex: 0,
+  confirmedRole: null,
+  page: 'form',
+  manageTab: 'pending',
+  listings: [],
+  currentListingId: null,
+  listingDone: false
 };
 
 state.values.subs = state.values.subs || {};
@@ -42,6 +49,134 @@ function toast(msg, isError) {
   toast._t = setTimeout(function () { el.classList.remove('show'); }, 2400);
 }
 
+/* ---------------- 页面切换：首页 / 游戏选择 / 商品管理 / 发布表单 ---------------- */
+
+const VIEWS = { home: 'viewHome', games: 'viewGames', manage: 'viewManage', form: 'viewForm' };
+
+function goPage(name) {
+  if (!VIEWS[name]) return;
+  state.page = name;
+  Object.keys(VIEWS).forEach(function (k) {
+    const el = document.getElementById(VIEWS[k]);
+    if (el) el.hidden = k !== name;
+  });
+  const bar = document.getElementById('actionBar');
+  if (bar) bar.hidden = name !== 'form';
+  if (name === 'manage') renderManage();
+  if (name === 'form') {
+    const sticky = document.getElementById('stickyTop');
+    if (sticky) document.documentElement.style.setProperty('--sticky-h', sticky.offsetHeight + 'px');
+    syncAnchorActive();
+  }
+  window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+/* ---------------- 商品管理列表（待审核 / 审核中） ---------------- */
+
+let listingSeq = 0;
+
+function nowStamp() {
+  const d = new Date();
+  const p = function (n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' +
+    p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+
+function makeListing(status) {
+  listingSeq += 1;
+  const zone = [GAME.showRegion ? GAME.region : '', GAME.showOperator ? GAME.operator : '']
+    .filter(function (v) { return !!v; }).join(' · ');
+  return {
+    id: String(453672 + listingSeq),
+    title: finalTitle(),
+    price: state.values.price || '0',
+    status: status,
+    createdAt: nowStamp(),
+    game: GAME.name,
+    zone: zone,
+    account: state.values.gameAccount || state.values.campUserId || '—'
+  };
+}
+
+/* 提交结果落到列表：暂不授权 → 待审核；完成授权 → 审核中 */
+function setListingStatus(status) {
+  if (state.listingDone && state.currentListingId) {
+    state.listings.forEach(function (l) {
+      if (l.id === state.currentListingId) l.status = status;
+    });
+  } else {
+    const item = makeListing(status);
+    state.listings.unshift(item);
+    state.currentListingId = item.id;
+    state.listingDone = true;
+  }
+  state.manageTab = status;
+}
+
+function listingHtml(item) {
+  let actions;
+  if (item.status === 'pending') {
+    actions = '<button type="button" class="btn primary sm" data-act="list-auth" data-id="' + esc(item.id) + '">前往授权</button>' +
+      '<button type="button" class="btn ghost sm" data-act="list-cancel" data-id="' + esc(item.id) + '">取消发布</button>';
+  } else if (item.status === 'offline') {
+    actions = '<button type="button" class="btn ghost sm" data-act="list-price" data-id="' + esc(item.id) + '">修改价格</button>' +
+      '<button type="button" class="btn ghost sm" data-act="list-remove" data-id="' + esc(item.id) + '">删除</button>' +
+      '<button type="button" class="btn ghost sm" data-act="list-reason" data-id="' + esc(item.id) + '">下架原因</button>';
+  } else {
+    actions = '<button type="button" class="btn ghost sm" data-act="list-progress" data-id="' + esc(item.id) + '">查看进度</button>' +
+      '<button type="button" class="btn ghost sm" data-act="list-cancel" data-id="' + esc(item.id) + '">取消发布</button>';
+  }
+  return '<article class="m-item">' +
+    '<div class="m-item-head">' +
+      '<label class="m-check"><input type="checkbox" aria-label="选择该商品" /><span></span></label>' +
+      '<span class="m-no">商品编号：<b>' + esc(item.id) + '</b></span>' +
+      '<span class="m-time">创建时间：' + esc(item.createdAt) + '</span>' +
+      '<span class="m-price">售价：<b>¥ ' + esc(item.price) + '</b></span>' +
+    '</div>' +
+    '<div class="m-item-body">' +
+      '<span class="m-cover">三角洲</span>' +
+      '<div class="m-info">' +
+        '<p class="m-title"><i class="m-tag">找回包赔</i>' + esc(item.title) + '</p>' +
+        '<p class="m-meta">' + esc(item.game) + ' / ' + esc(item.zone) + '　库存：0　账号：' + esc(item.account) + '</p>' +
+      '</div>' +
+      '<div class="m-ops">' + actions + '</div>' +
+    '</div>' +
+  '</article>';
+}
+
+function renderManage() {
+  const listEl = $('#manageList');
+  if (!listEl) return;
+  const items = state.listings.filter(function (l) { return l.status === state.manageTab; });
+  const pending = state.listings.filter(function (l) { return l.status === 'pending'; }).length;
+  const reviewing = state.listings.filter(function (l) { return l.status === 'reviewing'; }).length;
+  const offline = state.listings.filter(function (l) { return l.status === 'offline'; }).length;
+  if ($('#mPendingCount')) $('#mPendingCount').textContent = pending;
+  if ($('#mReviewCount')) $('#mReviewCount').textContent = reviewing;
+  if ($('#mOfflineCount')) $('#mOfflineCount').textContent = offline;
+  if ($('#mCountTip')) $('#mCountTip').textContent = '为您搜索到 ' + items.length + ' 条记录';
+  $$('.m-tab').forEach(function (btn) {
+    const on = btn.getAttribute('data-mtab') === state.manageTab;
+    btn.classList.toggle('is-on', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  if (!items.length) {
+    const emptyName = { pending: '待审核', reviewing: '审核中', offline: '已下架' }[state.manageTab] || '待审核';
+    listEl.innerHTML = '<div class="m-empty">暂无' + emptyName +
+      '商品，去 <a href="#" data-page="games">发布商品</a> 吧</div>';
+    return;
+  }
+  listEl.innerHTML = items.map(listingHtml).join('');
+}
+
+/* 取消发布时间：用于已下架列表的下架原因 */
+function nowText() {
+  const d = new Date();
+  const p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+    ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
 /* 分区顺序由后台配置（SECTION_ORDER），未配置的分区按原顺序追加 */
 function orderedGroups() {
   const order = typeof SECTION_ORDER === 'undefined' ? [] : SECTION_ORDER;
@@ -62,8 +197,17 @@ function findField(id) {
   return allFields().filter(function (f) { return f.id === id; })[0] || null;
 }
 
+/* 字段是否展示：onlyMode 字段只在对应发布方式下出现（后台配置） */
+function fieldVisible(f) {
+  return !f.onlyMode || (typeof PUBLISH_FLOW !== 'undefined' && PUBLISH_FLOW.mode === f.onlyMode);
+}
+
+function visibleFields(g) {
+  return g.fields.filter(fieldVisible);
+}
+
 function requiredFields() {
-  return allFields().filter(function (f) { return f.required; });
+  return allFields().filter(function (f) { return f.required && fieldVisible(f); });
 }
 
 function isFilled(f) {
@@ -556,18 +700,18 @@ function fieldHtml(f, badge) {
 }
 
 function groupFieldsHtml(g, badge) {
-  const fields = g.fields.filter(function (f) { return !f.advanced; })
+  const fields = visibleFields(g).filter(function (f) { return !f.advanced; })
     .map(function (f) { return fieldHtml(f, badge); }).join('');
   return fields + (g.key === 'trade' ? '<div class="price-calc" id="priceCalc">' + priceCalcBody() + '</div>' : '');
 }
 
 function advancedFieldsHtml(g) {
-  return g.fields.filter(function (f) { return f.advanced; })
+  return visibleFields(g).filter(function (f) { return f.advanced; })
     .map(function (f) { return fieldHtml(f); }).join('');
 }
 
 function moreHtml(g) {
-  const hasRequired = g.fields.some(function (f) { return f.advanced && f.required; });
+  const hasRequired = visibleFields(g).some(function (f) { return f.advanced && f.required; });
   return '<div class="more-wrap">' +
     '<button type="button" class="more-toggle" data-act="toggle-more" aria-expanded="' + (state.moreOpen ? 'true' : 'false') + '">' +
       '<span class="more-title">更多信息</span>' +
@@ -604,8 +748,9 @@ function anchorListHtml() {
     if (g.key === 'media') {
       return { key: g.key, name: g.name, count: (mediaDone() ? 1 : 0) + '/1', title: '截图方式（自主截图 / 平台截图）' };
     }
-    const filled = g.fields.filter(isFilled).length;
-    return { key: g.key, name: g.name, count: filled + '/' + g.fields.length, title: '已填写 ' + filled + ' 项 / 共 ' + g.fields.length + ' 项' };
+    const fs = visibleFields(g);
+    const filled = fs.filter(isFilled).length;
+    return { key: g.key, name: g.name, count: filled + '/' + fs.length, title: '已填写 ' + filled + ' 项 / 共 ' + fs.length + ' 项' };
   }).map(function (a, i) {
     return '<button type="button" class="anchor-link' + (i === 0 ? ' is-active' : '') + '" data-act="scroll" data-target="' + a.key + '" title="' + esc(a.title) + '">' +
       '<i></i><span>' + a.name + '</span><span class="cnt">' + a.count + '</span></button>';
@@ -620,9 +765,10 @@ function renderLayoutA() {
   const anchorHtml = anchorListHtml();
 
   const sections = orderedGroups().map(function (g, i) {
-    const filled = g.fields.filter(isFilled).length;
+    const fs = visibleFields(g);
+    const filled = fs.filter(isFilled).length;
     const isMedia = g.key === 'media';
-    const cnt = isMedia ? (mediaDone() ? 1 : 0) + '/1' : filled + '/' + g.fields.length;
+    const cnt = isMedia ? (mediaDone() ? 1 : 0) + '/1' : filled + '/' + fs.length;
     const body = isMedia
       ? mediaHtml()
       : groupFieldsHtml(g) + (g.key === 'seller' ? moreHtml(g) : '');
@@ -857,22 +1003,167 @@ function validate() {
   return true;
 }
 
-/* ---------------- 提交 ---------------- */
+/* ---------------- 提交与发布后流程 ---------------- */
 
+/* 发布方式（后台配置）：营地ID查询角色 / 小算授权验号 / 直接提交 */
 function submit() {
   if (!validate()) return;
+  if (state.listingDone) {
+    state.currentListingId = null;
+    state.listingDone = false;
+  }
+  if (typeof PUBLISH_FLOW !== 'undefined' && PUBLISH_FLOW.mode === 'campId') {
+    queryCampRole();
+    return;
+  }
+  if (typeof PUBLISH_FLOW !== 'undefined' && PUBLISH_FLOW.mode === 'xiaosuan') {
+    openAidModal();
+    return;
+  }
+  finishSubmit('direct');
+}
+
+/* 营地ID查询：成功与失败均以浮层反馈 */
+function queryCampRole() {
+  const id = String(state.values.campUserId || '').trim();
+  if (PUBLISH_FLOW.queryFail || !id) {
+    showQueryFail(id);
+    return;
+  }
+  state.roleIndex = 0;
+  renderRoleList();
+  $('#roleModal').hidden = false;
+}
+
+function showQueryFail(id) {
+  const el = $('#queryFailId');
+  if (el) el.textContent = id || '—';
+  $('#queryFailModal').hidden = false;
+}
+
+function focusCampId() {
+  const f = $('#field-campUserId');
+  if (!f) return;
+  const card = f.closest('.section-card');
+  if (card) expandSection(card);
+  f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const input = f.querySelector('input');
+  if (input) { input.focus(); input.select(); }
+}
+
+function renderRoleList() {
+  const list = $('#roleList');
+  if (!list) return;
+  list.innerHTML = CAMP_ROLES.map(function (r, i) {
+    const on = i === state.roleIndex;
+    return '<button type="button" class="role-item' + (on ? ' is-on' : '') + '" data-act="role-pick" data-role="' + i + '" role="radio" aria-checked="' + on + '">' +
+      '<span class="role-main">' +
+        '<b>' + esc(r.name) + '</b>' +
+        '<span>' + esc(r.server) + '　|　' + esc(r.level) + '　|　' + esc(r.lv) + '</span>' +
+      '</span>' +
+      '<span class="role-radio" aria-hidden="true"></span>' +
+    '</button>';
+  }).join('');
+}
+
+function openAidModal() {
+  $('#aidModal').hidden = false;
+}
+
+/* 暂不授权：商品进入「待审核列表」，返回首页并提示 */
+function skipAid() {
+  $('#aidModal').hidden = true;
+  setListingStatus('pending');
+  goPage('home');
+  toast('发布成功，商品已在待审核列表，随时可前往授权');
+}
+
+/* 待审核列表（原型演示）：列表内支持授权 */
+function openPending() {
+  const title = $('#pendTitle');
+  if (title) title.textContent = finalTitle();
+  const price = $('#pendPrice');
+  if (price) price.textContent = '¥ ' + (state.values.price || 0);
+  $('#pendingModal').hidden = false;
+}
+
+/* 授权失败：商品移入「审核失败列表」，展示重新授权入口 */
+function showAuditFail() {
+  const title = $('#failItemTitle');
+  if (title) title.textContent = finalTitle();
+  const price = $('#failItemPrice');
+  if (price) price.textContent = '¥ ' + (state.values.price || 0);
+  $('#failModal').hidden = false;
+}
+
+function openReAuth() {
+  $('#failModal').hidden = true;
+  $('#reAuthAccount').value = state.values.gameAccount || '';
+  $('#reAuthPassword').value = state.values.gamePassword || '';
+  $('#reAuthPassword').type = 'password';
+  $('#reAuthEye').innerHTML = eyeSvg(true);
+  const needCamp = PUBLISH_FLOW.mode === 'campId';
+  $('#reAuthCampField').hidden = !needCamp;
+  $('#reAuthCamp').value = needCamp ? (state.values.campUserId || '') : '';
+  const err = $('#reAuthError');
+  err.hidden = true;
+  err.textContent = '';
+  $('#reAuthModal').hidden = false;
+  setTimeout(function () { $('#reAuthAccount').focus(); }, 30);
+}
+
+function confirmReAuth() {
+  const acc = $('#reAuthAccount').value.trim();
+  const pwd = $('#reAuthPassword').value.trim();
+  const needCamp = PUBLISH_FLOW.mode === 'campId';
+  const camp = $('#reAuthCamp').value.trim();
+  const err = $('#reAuthError');
+  let msg = '';
+  if (!acc) msg = '请填写游戏账号';
+  else if (!pwd) msg = '请填写游戏密码';
+  else if (needCamp && !camp) msg = '请填写营地ID';
+  if (msg) {
+    err.textContent = msg;
+    err.hidden = false;
+    return;
+  }
+  state.values.gameAccount = acc;
+  state.values.gamePassword = pwd;
+  if (needCamp) state.values.campUserId = camp;
+  $('#reAuthModal').hidden = true;
+  render();
+  finishSubmit('reauth');
+  toast('已更新账号信息并重新提交授权，商品回到审核中');
+}
+
+function finishSubmit(stage) {
+  setListingStatus('reviewing');
+  const role = state.confirmedRole;
+  const copy = {
+    campId: '角色信息已确认，商品已提交，审核通过后自动上架。',
+    xiaosuan: '已授权小算验号，商品已提交，审核通过后自动上架。',
+    reauth: '账号信息已更新，已重新提交验号并回到「审核中」，审核通过后自动上架。',
+    direct: '商品已提交验号，验号通过后自动上架。'
+  };
   const list = $('#successList');
-  list.innerHTML =
-    '<div><dt>商品标题</dt><dd>' + esc(finalTitle()) + '</dd></div>' +
-    '<div><dt>游戏信息</dt><dd>' + GAME.name +
-      (GAME.showRegion ? ' · ' + esc(GAME.region) : '') +
-      (GAME.showOperator ? ' · ' + esc(GAME.operator) : '') + '</dd></div>' +
-    '<div><dt>类目</dt><dd>' + GAME.category + '</dd></div>' +
-    '<div><dt>售价</dt><dd>¥ ' + esc(state.values.price) + '</dd></div>' +
-    '<div><dt>商品截图</dt><dd>' + (state.values.mediaSource === 'platform' ? '平台截图' : state.media.length + ' 张') + '</dd></div>' +
-    '<div><dt>交易时间</dt><dd>' + esc(resolvedTradeTime()) + '</dd></div>' +
-    '<div><dt>联系手机</dt><dd>' + esc(state.values.phone) + '</dd></div>';
+  const rows = [];
+  rows.push('<div><dt>商品标题</dt><dd>' + esc(finalTitle()) + '</dd></div>');
+  if (role) {
+    rows.push('<div><dt>发布角色</dt><dd>' + esc(role.name) + '（' + esc(role.server) + ' · ' + esc(role.lv) + '）</dd></div>');
+  }
+  rows.push('<div><dt>游戏信息</dt><dd>' + GAME.name +
+    (GAME.showRegion ? ' · ' + esc(GAME.region) : '') +
+    (GAME.showOperator ? ' · ' + esc(GAME.operator) : '') + '</dd></div>');
+  rows.push('<div><dt>类目</dt><dd>' + GAME.category + '</dd></div>');
+  rows.push('<div><dt>售价</dt><dd>¥ ' + esc(state.values.price) + '</dd></div>');
+  rows.push('<div><dt>商品截图</dt><dd>' + (state.values.mediaSource === 'platform' ? '平台截图' : state.media.length + ' 张') + '</dd></div>');
+  rows.push('<div><dt>交易时间</dt><dd>' + esc(resolvedTradeTime()) + '</dd></div>');
+  rows.push('<div><dt>联系手机</dt><dd>' + esc(state.values.phone) + '</dd></div>');
+  rows.push('<div><dt>当前状态</dt><dd class="dd-accent">审核中</dd></div>');
+  list.innerHTML = rows.join('');
+  $('#successLead').textContent = copy[stage] || copy.direct;
   $('#successModal').hidden = false;
+  if (state.page === 'manage') renderManage();
 }
 
 /* ---------------- 事件 ---------------- */
@@ -998,6 +1289,20 @@ document.addEventListener('click', function (e) {
   const t = e.target;
   hideTabTip();
 
+  const pageEl = t.closest('[data-page]');
+  if (pageEl) {
+    e.preventDefault();
+    goPage(pageEl.getAttribute('data-page'));
+    return;
+  }
+
+  const toastEl = t.closest('[data-toast]');
+  if (toastEl) {
+    e.preventDefault();
+    toast(toastEl.getAttribute('data-toast'));
+    return;
+  }
+
   if (t.closest('.link')) {
     e.preventDefault();
     e.stopPropagation();
@@ -1066,8 +1371,7 @@ document.addEventListener('click', function (e) {
   }
 
   const schemeBtn = t.closest('.scheme-btn');
-  if (schemeBtn) {
-    const s = schemeBtn.getAttribute('data-scheme');
+  if (schemeBtn) {    const s = schemeBtn.getAttribute('data-scheme');
     if (s === state.scheme) return;
     state.scheme = s;
     $$('.scheme-btn').forEach(function (b) {
@@ -1078,6 +1382,24 @@ document.addEventListener('click', function (e) {
     state.errors = {};
     render();
     toast('已切换为' + (s === 'A' ? '方案 A · 分区填写' : '方案 B · 全部平铺'));
+    return;
+  }
+
+  /* 原型控制台：发布方式（后台配置） */
+  const pubBtn = t.closest('[data-pubmode]');
+  if (pubBtn && PUBLISH_FLOW) {
+    const mode = pubBtn.getAttribute('data-pubmode');
+    if (mode === PUBLISH_FLOW.mode) return;
+    PUBLISH_FLOW.mode = mode;
+    state.confirmedRole = null;
+    $$('[data-pubmode]').forEach(function (b) {
+      const on = b === pubBtn;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    state.errors = {};
+    render();
+    toast('发布方式：' + (mode === 'campId' ? '营地ID查询角色' : mode === 'xiaosuan' ? '授权小算验号' : '直接提交'));
     return;
   }
 
@@ -1176,8 +1498,7 @@ document.addEventListener('click', function (e) {
   }
 
   if (t.closest('#backBtn')) {
-    if (window.history.length > 1) window.history.back();
-    else toast('已是第一页（原型演示）');
+    goPage('games');
     return;
   }
 
@@ -1333,12 +1654,197 @@ document.addEventListener('click', function (e) {
 
   if (t.closest('#submitBtn')) { submit(); return; }
 
+  /* 商品管理列表：切标签与行内操作 */
+  const mtab = t.closest('.m-tab');
+  if (mtab) {
+    state.manageTab = mtab.getAttribute('data-mtab');
+    renderManage();
+    return;
+  }
+
+  if (t.closest('[data-act="list-auth"]')) { openAidModal(); return; }
+
+  if (t.closest('[data-act="list-price"]')) {
+    const id = t.closest('[data-act="list-price"]').getAttribute('data-id');
+    const item = state.listings.filter(function (l) { return l.id === id; })[0];
+    state.offlineId = id;
+    $('#priceEdit').value = item ? item.price : '';
+    $('#priceModal').hidden = false;
+    return;
+  }
+
+  if (t.closest('[data-act="list-reason"]')) {
+    const id = t.closest('[data-act="list-reason"]').getAttribute('data-id');
+    const item = state.listings.filter(function (l) { return l.id === id; })[0];
+    $('#reasonNo').textContent = id;
+    $('#reasonTime').textContent = (item && item.offlineAt) || '—';
+    $('#reasonModal').hidden = false;
+    return;
+  }
+
+  if (t.closest('[data-act="list-cancel"]')) {
+    const id = t.closest('[data-act="list-cancel"]').getAttribute('data-id');
+    state.listings.forEach(function (l) {
+      if (l.id !== id) return;
+      l.status = 'offline';
+      l.offlineAt = nowText();
+    });
+    if (state.currentListingId === id) {
+      state.currentListingId = null;
+      state.listingDone = false;
+    }
+    renderManage();
+    toast('已取消发布，商品已移至已下架列表');
+    return;
+  }
+
+  if (t.closest('[data-act="list-remove"]')) {
+    const id = t.closest('[data-act="list-remove"]').getAttribute('data-id');
+    state.listings = state.listings.filter(function (l) { return l.id !== id; });
+    if (state.currentListingId === id) {
+      state.currentListingId = null;
+      state.listingDone = false;
+    }
+    renderManage();
+    toast('已删除该商品（原型演示）');
+    return;
+  }
+
+  if (t.closest('[data-act="list-progress"]')) {
+    toast('商品审核中，审核结果将通过平台消息、短信或电话通知');
+    return;
+  }
+
+  if (t.closest('#successManage')) {
+    $('#successModal').hidden = true;
+    goPage('manage');
+    return;
+  }
+
+  /* 我的角色（营地ID查询结果） */
+  if (t.closest('#queryFailEdit')) {
+    $('#queryFailModal').hidden = true;
+    focusCampId();
+    toast('请修改营地ID后重新发布');
+    return;
+  }
+
+  if (t.closest('#queryFailCancel') || t.id === 'queryFailModal') {
+    $('#queryFailModal').hidden = true;
+    return;
+  }
+
+  const rolePick = t.closest('[data-act="role-pick"]');
+  if (rolePick) {
+    state.roleIndex = Number(rolePick.getAttribute('data-role')) || 0;
+    renderRoleList();
+    return;
+  }
+
+  if (t.closest('#roleRetry')) {
+    $('#roleModal').hidden = true;
+    focusCampId();
+    toast('请修改营地ID后重新发布');
+    return;
+  }
+
+  if (t.closest('#roleOk')) {
+    state.confirmedRole = CAMP_ROLES[state.roleIndex] || null;
+    $('#roleModal').hidden = true;
+    if (PUBLISH_FLOW.needXiaosuan) openAidModal();
+    else finishSubmit('campId');
+    return;
+  }
+
+  if (t.id === 'roleModal') { $('#roleModal').hidden = true; return; }
+
+  /* 授权小算验号 */
+  if (t.closest('#aidOk')) {
+    $('#aidModal').hidden = true;
+    if (PUBLISH_FLOW.authFail) { showAuditFail(); return; }
+    finishSubmit(state.confirmedRole ? 'campId' : 'xiaosuan');
+    return;
+  }
+
+  if (t.closest('#aidCancel')) { skipAid(); return; }
+
+  if (t.closest('#aidClose') || t.id === 'aidModal') {
+    $('#aidModal').hidden = true;
+    return;
+  }
+
+  /* 待审核列表：列表内授权 */
+  if (t.closest('#openPending')) { openPending(); return; }
+  if (t.closest('#pendingAuth')) {
+    $('#pendingModal').hidden = true;
+    openAidModal();
+    return;
+  }
+  if (t.closest('#pendingClose') || t.closest('#pendingCancel') || t.id === 'pendingModal') {
+    $('#pendingModal').hidden = true;
+    return;
+  }
+
+  /* 已下架：修改价格 */
+  if (t.closest('#priceOk')) {
+    const val = String($('#priceEdit').value || '').trim();
+    if (!val || Number(val) <= 0) { toast('请输入有效的价格', true); return; }
+    state.listings.forEach(function (l) {
+      if (l.id === state.offlineId) l.price = val;
+    });
+    $('#priceModal').hidden = true;
+    renderManage();
+    toast('价格已修改为 ¥' + val);
+    return;
+  }
+  if (t.closest('#priceCancel') || t.closest('#priceClose') || t.id === 'priceModal') {
+    $('#priceModal').hidden = true;
+    return;
+  }
+
+  /* 已下架：下架原因 */
+  if (t.closest('#reasonCloseBtn') || t.closest('#reasonClose') || t.id === 'reasonModal') {
+    $('#reasonModal').hidden = true;
+    return;
+  }
+
+  /* 审核失败 → 重新授权浮层 */
+  if (t.closest('#reAuthBtn')) { openReAuth(); return; }
+
+  if (t.closest('#failOk') || t.closest('#failClose') || t.id === 'failModal') {
+    $('#failModal').hidden = true;
+    return;
+  }
+
+  if (t.closest('#reAuthOk')) { confirmReAuth(); return; }
+
+  if (t.closest('#reAuthCancel') || t.closest('#reAuthClose') || t.id === 'reAuthModal') {
+    $('#reAuthModal').hidden = true;
+    return;
+  }
+
+  if (t.closest('#reAuthEye')) {
+    const pwd = $('#reAuthPassword');
+    const hidden = pwd.type === 'password';
+    pwd.type = hidden ? 'text' : 'password';
+    $('#reAuthEye').innerHTML = eyeSvg(!hidden);
+    $('#reAuthEye').setAttribute('aria-label', hidden ? '隐藏密码' : '显示密码');
+    return;
+  }
+
   if (t.closest('#saveDraft')) {
     toast('已保存草稿（原型演示）');
     return;
   }
 
-  if (t.closest('#modalClose') || t.closest('#modalOk') || t.id === 'successModal') {
+  if (t.closest('#modalOk')) {
+    $('#successModal').hidden = true;
+    goPage('home');
+    toast('发布成功，商品已进入审核中，可在「商品管理」查看进度');
+    return;
+  }
+
+  if (t.closest('#modalClose') || t.id === 'successModal') {
     $('#successModal').hidden = true;
     return;
   }
@@ -1372,6 +1878,18 @@ document.addEventListener('change', function (e) {
     state.fieldTips = e.target.checked;
     render();
     toast(e.target.checked ? '后台已配置字段提示语，正常展示' : '后台未配置字段提示语，已全部隐藏');
+    return;
+  }
+
+  if (e.target.id === 'queryFail') {
+    PUBLISH_FLOW.queryFail = e.target.checked;
+    toast(e.target.checked ? '营地ID查询将模拟失败' : '营地ID查询将正常返回角色');
+    return;
+  }
+
+  if (e.target.id === 'authFail') {
+    PUBLISH_FLOW.authFail = e.target.checked;
+    toast(e.target.checked ? '授权将模拟失败，商品进入审核失败列表' : '授权将正常通过');
     return;
   }
 
@@ -1422,3 +1940,5 @@ $('#fileInput').addEventListener('change', function (e) {
 syncGameMeta();
 render();
 bindSticky();
+state.listings.push(makeListing('reviewing'));
+goPage('form');
