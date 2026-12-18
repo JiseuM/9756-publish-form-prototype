@@ -758,10 +758,6 @@ function anchorListHtml() {
 }
 
 function renderLayoutA() {
-  const total = requiredCount();
-  const done = completedCount();
-  const pct = Math.round(done / total * 100);
-
   const anchorHtml = anchorListHtml();
 
   const sections = orderedGroups().map(function (g, i) {
@@ -795,26 +791,6 @@ function renderLayoutA() {
       '<div class="anchor-tip"><b>需要帮助？</b>资产与特勤处截图越清晰，验号越快；价格可参考同类商品。</div>' +
     '</aside>' +
     '<div class="form-main">' + sections + '</div>' +
-    '<aside class="summary-col" aria-label="发布清单">' +
-      '<div class="summary-card">' +
-        '<div class="summary-head"><h3>发布清单</h3><span>实时更新</span></div>' +
-        '<div class="summary-body">' +
-          '<div class="sum-price">¥ <span id="sumPrice">' + esc(state.values.price || '0') + '</span> <small>售价</small></div>' +
-          '<div class="sum-row"><span>服务费</span><b id="sumFee">¥0.00</b></div>' +
-          '<div class="sum-row"><span>预计到手</span><b id="sumIncome" class="sum-income">¥0.00</b></div>' +
-          '<div class="sum-row"><span>游戏</span><b>' + GAME.name + '</b></div>' +
-          '<div class="sum-row"><span>类目</span><b>' + GAME.category + '</b></div>' +
-          (GAME.showRegion ? '<div class="sum-row"><span>区服</span><b>' + esc(GAME.region) + '</b></div>' : '') +
-          (GAME.showOperator ? '<div class="sum-row"><span>运营商</span><b>' + esc(GAME.operator) + '</b></div>' : '') +
-          '<div class="sum-row"><span>商品截图</span><b id="sumMedia">' + (state.values.mediaSource === 'platform' ? '平台截图' : state.media.length + ' 张') + '</b></div>' +
-          '<div class="sum-row"><span>交易时间</span><b id="sumTime">' + esc(resolvedTradeTime()) + '</b></div>' +
-          '<div class="progress"><div class="progress-top"><span>必填完成度</span><span id="sumPct">' + done + '/' + total + '</span></div>' +
-            '<div class="progress-bar"><div class="progress-fill" id="sumFill" style="width:' + pct + '%"></div></div></div>' +
-          '<div class="summary-err" id="sumErr"></div>' +
-          '<div class="summary-tip"><b>上架说明</b><br/>提交后平台验号，验号通过自动上架；验号失败会退回修改，不收取费用。</div>' +
-        '</div>' +
-      '</div>' +
-    '</aside>' +
   '</div>';
 }
 
@@ -875,8 +851,6 @@ function refreshChrome() {
 
 function updateChrome() {
   const price = state.values.price || '0';
-  const done = completedCount();
-  const total = requiredCount();
   const agree = $('#agreeCheck');
   if (agree) agree.checked = !!state.values.agreement;
   const barAgree = $('#barAgree');
@@ -897,29 +871,6 @@ function updateChrome() {
   if (barIncome) barIncome.textContent = calc ? '预计到手 ¥' + calc.income.toFixed(2) : '预计到手 ¥0.00';
   const priceCalc = $('#priceCalc');
   if (priceCalc) priceCalc.innerHTML = priceCalcBody();
-
-  const sumPrice = $('#sumPrice');
-  if (sumPrice) sumPrice.textContent = price || '0';
-  const sumFee = $('#sumFee');
-  if (sumFee) sumFee.textContent = '¥' + (calc ? calc.fee.toFixed(2) : '0.00');
-  const sumIncome = $('#sumIncome');
-  if (sumIncome) sumIncome.textContent = '¥' + (calc ? calc.income.toFixed(2) : '0.00');
-  const sumMedia = $('#sumMedia');
-  if (sumMedia) {
-    sumMedia.textContent = state.values.mediaSource === 'platform' ? '平台截图' : state.media.length + ' 张';
-  }
-  const sumTime = $('#sumTime');
-  if (sumTime) sumTime.textContent = resolvedTradeTime();
-  const sumPct = $('#sumPct');
-  if (sumPct) sumPct.textContent = done + '/' + total;
-  const sumFill = $('#sumFill');
-  if (sumFill) sumFill.style.width = Math.round(done / total * 100) + '%';
-  const sumErr = $('#sumErr');
-  if (sumErr) {
-    const n = Object.keys(state.errors).length;
-    sumErr.textContent = n ? '还有 ' + n + ' 项未完成，请检查标红字段' : '';
-    sumErr.classList.toggle('show', n > 0);
-  }
 }
 
 /* ---------------- 校验 ---------------- */
