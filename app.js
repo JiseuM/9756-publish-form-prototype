@@ -197,9 +197,37 @@ function findField(id) {
   return allFields().filter(function (f) { return f.id === id; })[0] || null;
 }
 
-/* 字段是否展示：onlyMode 字段只在对应发布方式下出现（后台配置） */
+/* 字段是否展示：onlyMode 字段只在对应发布方式下出现；showIf 为后台配置的联动展示条件 */
 function fieldVisible(f) {
-  return !f.onlyMode || (typeof PUBLISH_FLOW !== 'undefined' && PUBLISH_FLOW.mode === f.onlyMode);
+  if (f.onlyMode && (typeof PUBLISH_FLOW === 'undefined' || PUBLISH_FLOW.mode !== f.onlyMode)) return false;
+  if (f.showIf) {
+    const src = state.values[f.showIf.field];
+    const want = f.showIf.values || [f.showIf.value];
+    const picked = Array.isArray(src) ? src : [String(src == null ? '' : src)];
+    const hit = picked.some(function (v) { return want.indexOf(v) > -1; });
+    if (!hit) return false;
+  }
+  return true;
+}
+
+/* 某字段是否被其他字段的联动条件依赖 */
+function hasDependents(id) {
+  return allFields().some(function (f) { return f.showIf && f.showIf.field === id; });
+}
+
+/* 联动字段隐藏后清空其值与错误，避免隐藏字段参与提交；
+   多级联动时逐层清理，直到没有字段再被隐藏 */
+function pruneHiddenValues() {
+  let changed = true;
+  let guard = 0;
+  while (changed && guard++ < 6) {
+    changed = false;
+    allFields().forEach(function (f) {
+      if (!f.showIf || fieldVisible(f)) return;
+      if (state.values[f.id] !== undefined) { delete state.values[f.id]; changed = true; }
+      delete state.errors[f.id];
+    });
+  }
 }
 
 function visibleFields(g) {
@@ -335,6 +363,7 @@ function eyeSvg(hidden) {
 function render() {
   const root = $('#formRoot');
   closeSubPop();
+  pruneHiddenValues();
   if (state.scheme === 'A') {
     root.innerHTML = renderLayoutA();
   } else if (state.scheme === 'C') {
@@ -1446,6 +1475,7 @@ document.addEventListener('click', function (e) {
 
     state.values[id] = val;
     delete state.errors[id];
+    if (hasDependents(id)) { render(); return; }
     updateTabsDom(id);
     updateChrome();
     if (subConf(id, val)) { openSubPop(id, val, pick); return; }
@@ -1474,6 +1504,7 @@ document.addEventListener('click', function (e) {
     }
     state.values[id] = arr;
     delete state.errors[id];
+    if (hasDependents(id)) { render(); return; }
     updateTabsDom(id);
     updateChrome();
     return;
