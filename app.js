@@ -337,12 +337,15 @@ function render() {
   closeSubPop();
   if (state.scheme === 'A') {
     root.innerHTML = renderLayoutA();
+  } else if (state.scheme === 'C') {
+    root.innerHTML = renderLayoutC();
   } else {
     root.innerHTML = renderLayoutB();
   }
   updateChrome();
   initTabsWraps();
   syncPickedCountsAll();
+  syncAnchorHeight();
   bindScrollSpy();
 }
 
@@ -757,10 +760,8 @@ function anchorListHtml() {
   }).join('');
 }
 
-function renderLayoutA() {
-  const anchorHtml = anchorListHtml();
-
-  const sections = orderedGroups().map(function (g, i) {
+function sectionsHtml() {
+  return orderedGroups().map(function (g, i) {
     const fs = visibleFields(g);
     const filled = fs.filter(isFilled).length;
     const isMedia = g.key === 'media';
@@ -784,13 +785,29 @@ function renderLayoutA() {
       '<div class="section-body">' + body + '</div>' +
     '</section>';
   }).join('');
+}
+
+function renderLayoutA() {
+  const anchorHtml = anchorListHtml();
 
   return '<div class="layout-a">' +
     '<aside class="anchor-nav" aria-label="分区导航">' +
       '<div class="anchor-title">填写进度（已填 / 全部）</div>' + anchorHtml +
       '<div class="anchor-tip"><b>需要帮助？</b>资产与特勤处截图越清晰，验号越快；价格可参考同类商品。</div>' +
     '</aside>' +
-    '<div class="form-main">' + sections + '</div>' +
+    '<div class="form-main">' + sectionsHtml() + '</div>' +
+  '</div>';
+}
+
+/* ---------- 方案 C：目录置于表单上方，水平展示 ---------- */
+
+function renderLayoutC() {
+  return '<div class="layout-c">' +
+    '<div class="anchor-h">' +
+      '<span class="anchor-h-label">填写进度</span>' +
+      '<nav class="anchor-nav is-horizontal" aria-label="分区导航">' + anchorListHtml() + '</nav>' +
+    '</div>' +
+    '<div class="form-main">' + sectionsHtml() + '</div>' +
   '</div>';
 }
 
@@ -1126,12 +1143,22 @@ function stickyHeight() {
 
 let spyBound = false;
 
+function syncAnchorHeight() {
+  const hNav = $('.anchor-h');
+  if (hNav) {
+    document.documentElement.style.setProperty('--anchor-h', hNav.offsetHeight + 'px');
+  } else {
+    document.documentElement.style.removeProperty('--anchor-h');
+  }
+}
+
 function syncAnchorActive() {
   const links = $$('.anchor-link');
   const secs = $$('[data-anchor]');
   if (!links.length || !secs.length) return;
   // 判定线取吸顶区底部，滚动时以「已越过判定线的最后一个分区」为准
-  const line = stickyHeight() + 60;
+  const hNav = $('.anchor-h');
+  const line = stickyHeight() + (hNav ? hNav.offsetHeight : 0) + 60;
   let key = secs[0].getAttribute('data-anchor');
   secs.forEach(function (s) {
     if (s.getBoundingClientRect().top <= line) key = s.getAttribute('data-anchor');
@@ -1159,7 +1186,10 @@ function bindScrollSpy() {
       syncAnchorActive();
     });
   }, { passive: true });
-  window.addEventListener('resize', syncAnchorActive);
+  window.addEventListener('resize', function () {
+    syncAnchorHeight();
+    syncAnchorActive();
+  });
   // 刷新时浏览器会恢复滚动位置，load 后再校准一次高亮
   window.addEventListener('load', syncAnchorActive);
 }
@@ -1321,18 +1351,19 @@ document.addEventListener('click', function (e) {
     return;
   }
 
-  const schemeBtn = t.closest('.scheme-btn');
-  if (schemeBtn) {    const s = schemeBtn.getAttribute('data-scheme');
+  const schemeBtn = t.closest('.scheme-btn[data-scheme]');
+  if (schemeBtn) {
+    const s = schemeBtn.getAttribute('data-scheme');
     if (s === state.scheme) return;
     state.scheme = s;
-    $$('.scheme-btn').forEach(function (b) {
+    $$('.scheme-btn[data-scheme]').forEach(function (b) {
       const on = b.getAttribute('data-scheme') === s;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     state.errors = {};
     render();
-    toast('已切换为' + (s === 'A' ? '方案 A · 分区填写' : '方案 B · 全部平铺'));
+    toast('已切换为' + (s === 'A' ? '方案 A · 分区填写' : s === 'C' ? '方案 C · 顶部目录' : '方案 B · 全部平铺'));
     return;
   }
 
