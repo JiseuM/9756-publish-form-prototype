@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>三角洲行动 · 账号发布（交互优化原型）</title>
-<link rel="stylesheet" href="styles.css?v=20261218a" />
+<link rel="stylesheet" href="styles.css?v=20261218b" />
 </head>
 <body>
 
@@ -437,6 +437,7 @@
         <li><b>方案 A · 分区填写（默认）</b>：左侧目录（含填写进度）+ 中间分区卡片；适合首次发布与低频卖家，错误更好定位。</li>
         <li>当前分区顺序：截图方式 → 垂直属性 → 交易信息 → 账号信息 → 卖家信息；<b>分区顺序由后台配置</b>（按分区 key 排列，目录与平铺视图同步生效）。</li>
         <li><b>方案 B · 全部平铺</b>：单列平铺 + 左侧步骤锚点，填写路径最短；适合连续发布的熟练商户。</li>
+        <li><b>方案 C · 顶部目录</b>：分区目录横向排列并吸附在游戏信息下方，表单全宽单列展示；兼顾分区定位与更宽的填写区域，适合中低频卖家与宽屏场景。</li>
         <li>右上角「原型控制台」可随时切换两种方案；顶部导航沿用 7881 现有站点样式。</li>
       </ul>
     </section>
@@ -464,9 +465,10 @@
     </section>
 
     <section class="doc-sec">
-      <h3><span class="no">05</span>左侧目录（方案 A）</h3>
+      <h3><span class="no">05</span>目录（方案 A 左侧 / 方案 C 顶部）</h3>
       <ul>
         <li>目录标题为「填写进度（已填 / 全部）」，每项右侧显示该分区必填完成数。</li>
+        <li>方案 C 中同一套目录横向排列为胶囊按钮，吸附在游戏信息下方；当前分区高亮、点击跳转、收起自动展开的规则与方案 A 一致，选项过多时可横向滑动。</li>
         <li>进入页面默认选中第一项；滚动时按吸顶高度 + 偏移判定当前分区，选中项实时跟随；滚动到底部选最后一项。</li>
         <li>点击目录跳转到对应分区并立即高亮；若分区已收起则先自动展开。</li>
         <li>分区标题栏整条可点击收起 / 展开；收起后仅保留标题行。</li>
@@ -637,8 +639,9 @@
     <div class="dock-row">
       <span class="dock-label">布局方案</span>
       <div class="scheme-switch" role="tablist" aria-label="布局方案">
-        <button type="button" class="scheme-btn is-active" data-scheme="A" role="tab" aria-selected="true">方案 A · 分区</button>
-        <button type="button" class="scheme-btn" data-scheme="B" role="tab" aria-selected="false">方案 B · 平铺</button>
+        <button type="button" class="scheme-btn is-active" data-scheme="A" role="tab" aria-selected="true">A · 分区</button>
+        <button type="button" class="scheme-btn" data-scheme="B" role="tab" aria-selected="false">B · 平铺</button>
+        <button type="button" class="scheme-btn" data-scheme="C" role="tab" aria-selected="false">C · 顶部目录</button>
       </div>
     </div>
     <div class="dock-row">
@@ -707,6 +710,7 @@
     <div class="compare" id="comparePanel" hidden>
       <div class="cmp-line"><b>方案 A · 分区</b>左侧锚点 + 分区卡片，适合首次发布、低频卖家与未成年人，错误更好定位。</div>
       <div class="cmp-line"><b>方案 B · 平铺</b>单列 + 类型标签 + 顶部步骤锚点，适合熟练商户，填写路径最短。</div>
+      <div class="cmp-line"><b>方案 C · 顶部目录</b>横向目录吸附在表单上方 + 全宽分区卡片，兼顾分区定位与填写宽度。</div>
       <div class="cmp-note">综合建议：默认 A；连续发布 3 单以上的商户可记忆「高效平铺」偏好。两套方案共用同一套校验与选项卡控件。</div>
     </div>
   </div>
@@ -931,7 +935,7 @@
   </div>
 </div>
 
-<script src="mock.js?v=20261218a"></script>
-<script src="app.js?v=20261218a"></script>
+<script src="mock.js?v=20261218b"></script>
+<script src="app.js?v=20261218b"></script>
 </body>
 </html>
