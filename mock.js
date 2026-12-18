@@ -35,7 +35,29 @@ const FIELDS = {
   load: { id: 'load', label: '负重', type: 'number', placeholder: '请输入负重' },
   safeBox: { id: 'safeBox', label: '安全箱', type: 'tabs', required: true, options: LEVELS[6] },
   ammoMag: { id: 'ammoMag', label: '子弹弹匣', type: 'number', placeholder: '请输入 AW 子弹弹匣数量' },
-  accountSource: { id: 'accountSource', label: '账号来源', type: 'tabs', options: ['一手自用', '二手购入', '工作室', '其他'] },
+  accountSource: {
+    id: 'accountSource', label: '账号来源', type: 'tabs',
+    options: ['一手自用', '二手购入', '工作室', '其他'],
+    hint: '选择「二手购入」时需补充购入渠道与凭证'
+  },
+  sourceProof: {
+    id: 'sourceProof', label: '购入凭证', type: 'text',
+    placeholder: '请说明购入渠道与凭证，如交易平台、订单号（选填）',
+    hint: '账号来源选择「二手购入」时展示，便于核验账号来源',
+    showIf: { field: 'accountSource', values: ['二手购入'] }
+  },
+  buyChannel: {
+    id: 'buyChannel', label: '购入渠道', type: 'tabs',
+    options: ['交易平台', '个人卖家', '其他'],
+    hint: '账号来源选择「二手购入」时展示',
+    showIf: { field: 'accountSource', values: ['二手购入'] }
+  },
+  channelPlatform: {
+    id: 'channelPlatform', label: '交易平台名称', type: 'tabs',
+    options: ['闲鱼', '转转', '淘宝', '其他'],
+    hint: '购入渠道选择「交易平台」时展示，用于核验账号来源',
+    showIf: { field: 'buyChannel', values: ['交易平台'] }
+  },
   divingLevel: { id: 'divingLevel', label: '潜水中心等级', type: 'tabs', options: LEVELS[3] },
   commandLevel: { id: 'commandLevel', label: '指挥中心', type: 'tabs', options: LEVELS[3] },
   collectionRoom: { id: 'collectionRoom', label: '收藏室', type: 'tabs', options: ['未解锁'].concat(LEVELS[3]) },
@@ -127,7 +149,7 @@ const SUB_OPTIONS = {
 const VERTICAL_ORDER = [
   'totalAssets', 'liquidAssets', 'hafCoin', 'actionLevel',
   'warehouseLevel', 'trainingLevel', 'stamina', 'rangeLevel',
-  'load', 'safeBox', 'ammoMag', 'accountSource',
+  'load', 'safeBox', 'ammoMag', 'accountSource', 'buyChannel', 'channelPlatform', 'sourceProof',
   'divingLevel', 'commandLevel', 'collectionRoom', 'cleaningRoom',
   'safeBoxSkin', 'melee', 'operatorSkin', 'collectionSkin',
   'sellerTitle'
