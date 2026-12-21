@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>三角洲行动 · 账号发布（交互优化原型）</title>
-<link rel="stylesheet" href="styles.css?v=20261221q" />
+<link rel="stylesheet" href="styles.css?v=20261221ze" />
 </head>
 <body>
 
@@ -496,9 +496,10 @@
     <section class="doc-sec">
       <h3><span class="no">02</span>布局方案</h3>
       <ul>
-        <li><b>方案 A · 分区填写（默认）</b>：左侧目录（含填写进度）+ 中间分区卡片；适合首次发布与低频卖家，错误更好定位。</li>
+        <li><b>方案 A · 分区填写</b>：左侧目录（含填写进度）+ 中间分区卡片；适合首次发布与低频卖家，错误更好定位。</li>
         <li>当前分区顺序：发布方式（含上传截图）→ 垂直属性 → 交易信息 → 账号信息 → 卖家信息；<b>分区顺序由后台配置</b>（按分区 key 排列，目录与平铺视图同步生效）。</li>
-        <li><b>方案 B · 全部平铺</b>：单列平铺 + 左侧步骤锚点，填写路径最短；适合连续发布的熟练商户。</li>
+        <li><b>授权与估价（后台配置）</b>：进入表单默认选中后台配置的第一个发布方式；若该方式需要前置授权，则弹出不可关闭的授权向导（默认选中该方式）。账号密码类方式填写账号密码（营地ID类方式另需营地ID）后授权查询；营地扫码类方式改为展示二维码面板——左侧二维码、右侧标题「微信扫码发布」+ 过期倒计时 + 刷新二维码 + 橙色完成按钮，弹窗高度与账号密码表单基本一致。成功后账号信息回填并只读、价格下方展示单值估价参考；第一个方式是普通发布时直接进入表单。授权后发布方式锁定，需点「切换发布方式」确认重新授权；已填超过 20% 才弹确认。未启用估价时沿用表单内直接切换。</li>
+        <li><b>方案 B · 全部平铺（默认）</b>：单列平铺 + 左侧步骤锚点，填写路径最短；适合连续发布的熟练商户。</li>
         <li><b>方案 C · 顶部目录</b>：分区目录横向排列并吸附在游戏信息下方，表单全宽单列展示；兼顾分区定位与更宽的填写区域，适合中低频卖家与宽屏场景。</li>
         <li>右上角「原型控制台」可随时切换两种方案；顶部导航沿用 7881 现有站点样式。</li>
       </ul>
@@ -577,8 +578,8 @@
     <section class="doc-sec">
       <h3><span class="no">09</span>分区模块与字段规则</h3>
       <ul>
-        <li><b>发布方式</b>：表单最前新增必选分区，用户在表单内单选本次发布方式；选项由该游戏后台勾选配置，最少 1 个、通常不超过 3 个（极小概率超过 3 个），按配置顺序展示。可选值：普通发布、极速发布、扫码发布、营地ID发布、WeGame扫码发布。</li>
-        <li><b>上传截图</b>：位于发布方式下方，仅保留上传（JPG、JPEG、PNG，单张不超过 10M，最多 100 张，可逐张删除）；选择极速发布 / 营地ID发布时平台验号自动补充截图，上传改为选填。</li>
+        <li><b>发布方式</b>：表单最前新增必选分区，用户在表单内单选本次发布方式；选项与顺序取该游戏后台配置，同一运营商最多配置 2 个，允许跳过营地发布或已配置普通发布时补【普通发布】，表单最多同时展示 3 个，进入表单默认选中第一个。可选值：普通发布、新快捷发布、营地ID发布、营地扫码发布、营地ID+小算渠道、营地扫码+小算渠道、WeGame扫码发布。</li>
+        <li><b>上传截图</b>：位于发布方式下方，仅保留上传（JPG、JPEG、PNG，单张不超过 10M，最多 100 张，可逐张删除）；字段下方提供特勤处、总资产、仓库、干员与皮肤 4 张示例图，示意需清晰拍摄的页面；选择验号类方式（新快捷发布 / 营地ID / 营地扫码等）时平台验号自动补充截图，上传改为选填。</li>
         <li><b>垂直属性</b>：数字类（总资产、流动资产、哈夫币等，单位万 / W）；等级类选项卡（仓库、训练中心、靶场、安全箱、潜水中心、指挥中心、收藏室、洗消室，未解锁可选「未解锁」）；单选（账号来源）；多选（安全箱皮肤、近战武器、干员皮肤、典藏外观）。字段展示顺序由后台配置。</li>
         <li>垂直属性必填项：总资产、哈夫币、仓库等级、训练中心等级、靶场等级、安全箱、近战武器、干员皮肤；其余选填，不阻塞提交。</li>
         <li><b>字段联动（后台配置）</b>：「购入凭证」「购入渠道」默认隐藏，仅当「账号来源」选择「二手购入」时展示；「交易平台名称」再依赖「购入渠道」选择「交易平台」时展示，形成 A→B→C 多级联动。后台按「来源字段 = 指定选项」逐级配置展示条件，条件不满足时字段连同其校验一并隐藏，上级切换后下级已填内容逐级清空。</li>
@@ -604,9 +605,9 @@
       <h3><span class="no">11</span>上传截图（发布方式内）</h3>
       <ul>
         <li>截图方式与发布方式合并：截图入口收在「发布方式」分区下方，字段名改为「上传截图」，仅保留上传截图，平台截图不再作为可选项。</li>
-        <li><b>平台截图改为隐藏交互</b>：选择「极速发布」「营地ID发布」时，平台验号自动补充特勤处、总资产、仓库、干员与皮肤、近战武器等关键页面截图，无需卖家手动上传。</li>
-        <li><b>上传截图是否必填由后台配置</b>（当前原型配置为必填）：必填时需至少 1 张；选择极速发布 / 营地ID发布时平台验号自动补充截图，上传转为选填。</li>
-        <li>发布方式字段下提示：选择极速发布 / 营地ID发布，平台验号时将自动补充截图，无需手动上传。</li>
+        <li><b>平台截图改为隐藏交互</b>：选择验号类方式（新快捷发布 / 营地ID / 营地扫码等）时，平台验号自动补充特勤处、总资产、仓库、干员与皮肤、近战武器等关键页面截图，无需卖家手动上传。</li>
+        <li><b>上传截图是否必填由后台配置</b>（当前原型配置为必填）：必填时需至少 1 张；选择验号类方式时平台验号自动补充截图，上传转为选填。</li>
+        <li>发布方式字段下提示：选择验号类方式，平台验号时将自动补充截图，无需手动上传。</li>
       </ul>
     </section>
 
@@ -635,7 +636,7 @@
     <section class="doc-sec">
       <h3><span class="no">14</span>原型交互</h3>
       <ul>
-        <li>「原型控制台」：切换布局方案、模拟发布方式配置（默认 3 个 / 全部 5 种）、模拟隐藏区服 / 运营商、模拟发布提示与字段提示语未配置、演示必填校验、查看方案对比。</li>
+        <li>「原型控制台」：切换布局方案、切换前置 / 后置授权、模拟允许跳过营地发布（控制是否展示【普通发布】）、模拟隐藏区服 / 运营商、模拟发布提示与字段提示语未配置、演示必填校验、查看方案对比。</li>
         <li>「需求说明」即本面板，随时可查看；两块面板互斥展开。</li>
       </ul>
     </section>
@@ -663,8 +664,8 @@
       <h3><span class="no">16</span>发布后流程：营地ID查询与小算授权</h3>
       <ul>
         <li><b>触发时机</b>：点击「确认发布」且表单校验通过后进入发布后流程；校验未通过时先按第 13 节提示修正，不发起查询或授权。</li>
-        <li><b>发布方式</b>：表单首个分区必选，按所选方式走不同流程——普通发布直接提交审核；极速发布授权验号后提交；扫码发布扫码授权验号；营地ID发布先查询角色；WeGame扫码发布走 WeGame 扫码授权。切换发布方式后，营地ID字段是否展示与后续流程同步变化。</li>
-        <li><b>营地ID查询</b>：选择「营地ID发布」时，账号信息区展示必填的「营地ID」字段；提交后使用该 ID 查询账号下的角色，弹窗「我的角色」列出角色名、区服与等级，默认选中第一个，切换后点「确定」即用该角色发布。</li>
+        <li><b>发布方式</b>：表单首个分区必选，按所选方式走不同流程——普通发布直接提交审核；新快捷发布 / 营地ID+小算渠道授权验号后提交；营地扫码发布 / 营地扫码+小算渠道扫码授权验号，扫码成功后与营地ID一致，弹出「我的角色」选择发布角色；营地ID发布授权查询后弹出「我的角色」选择角色；WeGame扫码发布走 WeGame 扫码授权。切换发布方式后，营地ID字段是否展示与后续流程同步变化。</li>
+        <li><b>营地ID查询</b>：选择「营地ID发布」时，账号信息区展示必填的「营地ID」字段；授权查询后即弹出「我的角色」浮层，列出查询到的角色名、区服与等级，默认选中第一个，切换后点「确定」即用该角色完成授权与估价；未启用前置授权时，改为提交后查询并同样弹出该浮层（前置授权已完成选角时，提交不再重复查询）。</li>
         <li><b>查询失败</b>：未查到角色或因其他原因查询失败时，与查询成功保持一致，同样以「我的角色」浮层反馈——浮层内展示失败原因与当前营地ID，提供「修改营地ID」直接回到表单对应字段（自动展开分区并聚焦），不进入后续流程；成功浮层里的「换个号试试」也是同一路径。</li>
         <li><b>授权小算</b>：部分游戏无需营地ID查询，但需授权小算（合作方）使用表单内填写的账密登录游戏，完成截图与垂直属性 OCR，并把结果回填到前台隐藏的字段；字段是否隐藏、由小算还是营地ID查询回填，均由后台配置控制。</li>
         <li><b>暂不授权</b>：授权浮层内选择「暂不授权」，商品直接进入「待审核列表」，页面返回首页并 toast 提示「发布成功，商品已在待审核列表，随时可前往授权」；列表项保留授权入口，补授权后自动进入「审核中」。</li>
@@ -704,18 +705,18 @@
     <div class="dock-row">
       <span class="dock-label">布局方案</span>
       <div class="scheme-switch" role="tablist" aria-label="布局方案">
-        <button type="button" class="scheme-btn is-active" data-scheme="A" role="tab" aria-selected="true">A · 分区</button>
-        <button type="button" class="scheme-btn" data-scheme="B" role="tab" aria-selected="false">B · 平铺</button>
+        <button type="button" class="scheme-btn" data-scheme="A" role="tab" aria-selected="false">A · 分区</button>
+        <button type="button" class="scheme-btn is-active" data-scheme="B" role="tab" aria-selected="true">B · 平铺</button>
         <button type="button" class="scheme-btn" data-scheme="C" role="tab" aria-selected="false">C · 顶部目录</button>
       </div>
     </div>
     <div class="dock-row">
-      <span class="dock-label">发布方式</span>
+      <span class="dock-label">跳过营地</span>
       <label class="dock-check">
-        <input type="checkbox" id="allWays" />
-        <span>展示全部 5 种</span>
+        <input type="checkbox" id="allWays" checked />
+        <span>允许跳过营地发布</span>
       </label>
-      <span class="dock-hint">默认按游戏配置展示 3 个；勾选后展示全部发布方式，验证极端配置</span>
+      <span class="dock-hint">开启时表单补【普通发布】入口（合计 3 个）；关闭后只展示后台配置的 2 个方式</span>
     </div>
     <div class="dock-row">
       <span class="dock-label">查询结果</span>
@@ -732,6 +733,14 @@
         <span>模拟授权失败</span>
       </label>
       <span class="dock-hint">勾选后同意授权，商品进入「审核失败列表」并出现重新授权入口</span>
+    </div>
+    <div class="dock-row">
+      <span class="dock-label">授权时机</span>
+      <div class="scheme-switch" role="tablist" aria-label="授权时机">
+        <button type="button" class="scheme-btn is-active" data-authmode="pre" role="tab" aria-selected="true">前置授权</button>
+        <button type="button" class="scheme-btn" data-authmode="post" role="tab" aria-selected="false">后置授权</button>
+      </div>
+      <span class="dock-hint">前置：进入表单先授权并估价；后置：提交时授权，表单内可直接切换发布方式</span>
     </div>
     <div class="dock-row">
       <span class="dock-label">区服信息</span>
@@ -776,7 +785,7 @@
       <div class="cmp-line"><b>方案 A · 分区</b>左侧锚点 + 分区卡片，适合首次发布、低频卖家与未成年人，错误更好定位。</div>
       <div class="cmp-line"><b>方案 B · 平铺</b>单列 + 类型标签 + 顶部步骤锚点，适合熟练商户，填写路径最短。</div>
       <div class="cmp-line"><b>方案 C · 顶部目录</b>横向目录吸附在表单上方 + 全宽分区卡片，兼顾分区定位与填写宽度。</div>
-      <div class="cmp-note">综合建议：默认 A；连续发布 3 单以上的商户可记忆「高效平铺」偏好。两套方案共用同一套校验与选项卡控件。</div>
+      <div class="cmp-note">综合建议：默认 B；首次发布或低频卖家可切换「分区填写」以获得更强的定位引导。三套方案共用同一套校验与选项卡控件。</div>
     </div>
   </div>
 </div>
@@ -816,7 +825,7 @@
       <h3 id="roleTitle">我的角色</h3>
     </div>
     <div class="modal-body role-body">
-      <p class="role-lead">该营地ID下查询到以下角色，请选择要发布的角色</p>
+      <p class="role-lead" id="roleLead">该营地ID下查询到以下角色，请选择要发布的角色</p>
       <div class="role-list" id="roleList" role="radiogroup" aria-label="我的角色"></div>
       <p class="modal-tip">确认后将使用该角色信息发布，发布后不可修改。</p>
     </div>
@@ -836,6 +845,21 @@
     </div>
     <div class="modal-body aid-body">
       <p class="modal-lead" id="aidLead">发布前需授权小算（合作方）使用表单内填写的账号密码登录游戏，自动完成截图与垂直属性识别，结果回填到表单隐藏字段。</p>
+      <div class="qr-panel" id="aidScanPanel" hidden>
+        <div class="qr-stage">
+          <img class="qr-img" id="aidQrImg" alt="营地登录二维码" />
+          <div class="qr-side">
+            <p class="qr-title">微信扫码发布</p>
+            <p class="qr-sub">更快更安全，无需输入账号密码</p>
+            <p class="qr-expire">二维码 <b id="aidQrCountdown">01:58</b> 后过期</p>
+            <div class="qr-actions">
+              <button type="button" class="qr-refresh" id="aidQrRefresh">点此刷新二维码</button>
+              <button type="button" class="qr-done" id="aidQrDone">我已扫码并登录营地</button>
+            </div>
+          </div>
+        </div>
+        <p class="qr-tips">打开微信扫描二维码并授权登录营地，授权成功后点击上方橙色按钮。</p>
+      </div>
       <ul class="aid-list">
         <li>登录游戏并截取关键页面（特勤处、总资产、仓库等）</li>
         <li>OCR 识别垂直属性，回填至前台隐藏的字段</li>
@@ -912,6 +936,79 @@
     </div>
     <div class="modal-foot">
       <button type="button" class="btn ghost" id="reasonCloseBtn">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 前置授权并估价（进入表单前必须完成，不可关闭） -->
+<div class="modal-veil" id="authWizardModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="authWizardTitle">
+    <div class="modal-head">
+      <h3 id="authWizardTitle">快捷发布 更快更安全</h3>
+    </div>
+    <div class="modal-body reauth-body">
+      <div class="auth-block">
+        <span class="reauth-label">发布方式</span>
+        <div class="tabs" id="authWays" role="radiogroup" aria-label="发布方式"></div>
+      </div>
+      <div class="reauth-form" id="authCredFields">
+        <div class="reauth-field">
+          <span class="reauth-label">游戏账号<i class="reauth-req">*</i></span>
+          <input type="text" id="authAccount" placeholder="请输入游戏账号" />
+        </div>
+        <div class="reauth-field">
+          <span class="reauth-label">游戏密码<i class="reauth-req">*</i></span>
+          <input type="password" id="authPassword" placeholder="请输入游戏密码" />
+        </div>
+        <div class="reauth-field" id="authCampField" hidden>
+          <span class="reauth-label">营地ID<i class="reauth-req">*</i></span>
+          <input type="text" id="authCampId" placeholder="请输入营地ID" />
+        </div>
+        <p class="reauth-error" id="authErr" hidden></p>
+      </div>
+      <div class="qr-panel" id="authScanPanel" hidden>
+        <div class="qr-stage">
+          <img class="qr-img" id="qrImg" alt="营地登录二维码" />
+          <div class="qr-side">
+            <p class="qr-title">微信扫码发布</p>
+            <p class="qr-sub">更快更安全，无需输入账号密码</p>
+            <p class="qr-expire">二维码 <b id="qrCountdown">01:58</b> 后过期</p>
+            <div class="qr-actions">
+              <button type="button" class="qr-refresh" id="qrRefresh">点此刷新二维码</button>
+              <button type="button" class="qr-done" id="qrDone">我已扫码并登录营地</button>
+            </div>
+          </div>
+        </div>
+        <p class="qr-tips">打开微信扫描二维码并授权登录营地，授权成功后点击上方橙色按钮。</p>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn primary" id="authOk" disabled>授权查询</button>
+    </div>
+  </div>
+</div>
+
+<!-- 切换发布方式确认（已填写 >= 20%） -->
+<div class="modal-veil" id="waySwitchModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="waySwitchTitle">
+    <div class="modal-head">
+      <h3 id="waySwitchTitle">切换发布方式？</h3>
+      <button type="button" class="modal-x" id="waySwitchClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="ws-path" id="waySwitchPath" hidden></p>
+      <div class="ws-alert">
+        <span class="ws-alert-icon" aria-hidden="true">!</span>
+        <p id="waySwitchTip">切换发布方式后，需要重新授权并重新估价。</p>
+      </div>
+      <ul class="ws-list" id="waySwitchPoints">
+        <li>需要重新完成授权与估价，当前授权结果将失效</li>
+        <li>已上传截图、营地ID 等与方式相关的内容将清空</li>
+      </ul>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" id="waySwitchCancel">继续填写</button>
+      <button type="button" class="btn primary" id="waySwitchOk">确认切换</button>
     </div>
   </div>
 </div>
@@ -1000,7 +1097,7 @@
   </div>
 </div>
 
-<script src="mock.js?v=20261221q"></script>
-<script src="app.js?v=20261221q"></script>
+<script src="mock.js?v=20261221ze"></script>
+<script src="app.js?v=20261221ze"></script>
 </body>
 </html>

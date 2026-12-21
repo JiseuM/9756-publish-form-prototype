@@ -8,14 +8,31 @@ const GAME = {
   showRegion: true,
   showOperator: true,
   cover: 'linear-gradient(135deg, #1d2a3a 0%, #2f4358 45%, #6b4a2f 100%)',
-  /* 后台配置：该游戏开放的发布方式（最少 1 个、通常不超过 3 个，按配置顺序展示） */
-  publishWays: ['普通发布', '极速发布', '营地ID发布']
+  /* 后台配置：该运营商下的发布方式（按配置顺序展示，同一运营商最多 2 个） */
+  publishWays: ['营地ID发布', '营地扫码发布'],
+  /* 后台配置：允许跳过营地发布时，表单默认补一个【普通发布】入口 */
+  allowSkipCamp: true
 };
 
-/* 全部发布方式（后台按游戏勾选，1–3 个；极小概率超过 3 个） */
-const PUBLISH_WAYS = ['普通发布', '极速发布', '扫码发布', '营地ID发布', 'WeGame扫码发布'];
+/* 发布方式库（后台可选配置项，表单内顺序取配置顺序） */
+const PUBLISH_WAYS = [
+  '普通发布', '新快捷发布', '营地ID发布', '营地扫码发布',
+  '营地ID+小算渠道', '营地扫码+小算渠道', 'WeGame扫码发布'
+];
 
-/* 当前游戏的默认发布方式配置（原型控制台可切到全部 5 种做极端演示） */
+/* 需要授权验号的发布方式（授权后才能估价） */
+const AUTH_REQUIRED_WAYS = ['新快捷发布', '营地ID发布', '营地扫码发布', '营地ID+小算渠道', '营地扫码+小算渠道', 'WeGame扫码发布'];
+
+/* 表单展示规则：最多 2 个配置方式；允许跳过营地发布或已配置普通发布时补【普通发布】，合计最多 3 个 */
+function formPublishWays() {
+  const configured = (GAME.publishWays || []).slice(0, 2);
+  const allowNormal = !!GAME.allowSkipCamp || configured.indexOf('普通发布') > -1;
+  const list = configured.slice();
+  if (allowNormal && list.indexOf('普通发布') === -1) list.push('普通发布');
+  return list.slice(0, 3);
+}
+
+/* 当前游戏的默认发布方式配置（原型控制台可切到全部方式做极端演示） */
 const DEFAULT_PUBLISH_WAYS = GAME.publishWays.slice();
 
 const LEVELS = {
@@ -29,8 +46,8 @@ const FIELDS = {
   /* ---------- 发布方式 ---------- */
   publishWay: {
     id: 'publishWay', label: '发布方式', type: 'tabs', required: true,
-    options: GAME.publishWays,
-    hint: '选择「极速发布」「营地ID发布」时，平台验号将自动补充截图，无需您手动上传；可选项由该游戏后台配置，不同方式影响验号与上架流程'
+    options: formPublishWays(),
+    hint: '选择「新快捷发布」「营地ID发布」「营地扫码发布」等验号类方式时，平台验号将自动补充截图，无需您手动上传；可选项与顺序由该游戏后台配置，不同方式影响验号与上架流程'
   },
   /* ---------- 垂直属性 ---------- */
   sellerTitle: {
@@ -184,6 +201,10 @@ const PUBLISH_FLOW = {
   queryFail: false,
   authFail: false
 };
+
+/* 后台配置：需要授权验号的发布方式（授权后可估价） */
+const ESTIMATE_ENABLED = true; // 游戏维度：是否启用授权+估价（前置授权）
+const ESTIMATE_VALUE = 3280;   // 原型 mock：单值参考估价
 
 /* 营地ID查询到的角色（mock） */
 const CAMP_ROLES = [

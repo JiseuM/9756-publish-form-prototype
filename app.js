@@ -9,7 +9,7 @@ const $$ = function (sel, root) {
 };
 
 const state = {
-  scheme: 'A',
+  scheme: 'B',
   values: JSON.parse(JSON.stringify(DEMO_VALUES)),
   media: DEMO_MEDIA.slice(),
   errors: {},
@@ -25,10 +25,28 @@ const state = {
   manageTab: 'pending',
   listings: [],
   currentListingId: null,
-  listingDone: false
+  listingDone: false,
+  /* 前置授权结果：done 为 true 表示已完成授权与估价 */
+  auth: { done: false, way: '', estimate: 0 },
+  /* 授权时机：pre 前置（进入表单先授权并估价）/ post 后置（提交时授权） */
+  authMode: 'pre',
+  /* 是否已首次进入过发布表单 */
+  formVisited: false
 };
 
 state.values.subs = state.values.subs || {};
+
+/* 已填写超过该比例时，切换发布方式需二次确认 */
+const WAY_SWITCH_CONFIRM_PERCENT = 20;
+let pendingWay = null;
+/* 已授权状态下通过「切换发布方式」打开确认弹窗 */
+let pendingSwitchReauth = false;
+/* 授权向导中临时选中的发布方式 */
+let authWizWay = '';
+/* 角色浮层来源：auth = 前置授权查询后 / submit = 提交时营地ID查询 */
+let roleCtx = '';
+/* 授权后只读的账号信息字段 */
+const AUTH_ACCOUNT_FIELDS = ['gameAccount', 'gamePassword', 'campUserId'];
 
 /* ---------------- 工具 ---------------- */
 
@@ -67,6 +85,18 @@ function goPage(name) {
     const sticky = document.getElementById('stickyTop');
     if (sticky) document.documentElement.style.setProperty('--sticky-h', sticky.offsetHeight + 'px');
     syncAnchorActive();
+    /* 初次进入默认选中第一个方式；后续仅当已选方式不在配置内时回落到第一个 */
+    const ways = formPublishWays();
+    if (!state.formVisited || ways.indexOf(state.values.publishWay) === -1) {
+      state.values.publishWay = ways[0] || '';
+      state.formVisited = true;
+    }
+    syncPublishFlow();
+    render();
+    /* 仅当第一个方式需要前置授权且尚未授权时弹窗 */
+    if (preAuthOn() && !state.auth.done && AUTH_REQUIRED_WAYS.indexOf(state.values.publishWay) > -1) {
+      openAuthWizard();
+    }
   }
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
@@ -244,13 +274,321 @@ function isFilled(f) {
   return String(v == null ? '' : v).trim() !== '';
 }
 
-/* 极速发布 / 营地ID发布：平台验号时自动补充截图 */
+/* 验号类发布方式：平台验号时自动补充截图 */
 function autoShot() {
   return PUBLISH_FLOW.mode === 'xiaosuan' || PUBLISH_FLOW.mode === 'campId';
 }
 
 function mediaDone() {
   return autoShot() || state.media.length > 0;
+}
+
+/* 表单填写进度（0-100）：按当前可见字段与上传截图统计 */
+function formFillPercent() {
+  let total = 1;
+  let filled = mediaDone() ? 1 : 0;
+  orderedGroups().forEach(function (g) {
+    visibleFields(g).forEach(function (f) {
+      total += 1;
+      if (isFilled(f)) filled += 1;
+    });
+  });
+  return Math.round(filled / total * 100);
+}
+
+function applyPublishWay(val) {
+  state.values.publishWay = val;
+  state.confirmedRole = null;
+  syncPublishFlow();
+  render();
+  toast('发布方式已切换为「' + val + '」');
+}
+
+/* ---------------- 前置授权与估价 ---------------- */
+
+/* 前置授权是否生效：游戏启用估价且当前为前置模式 */
+function preAuthOn() {
+  return typeof ESTIMATE_ENABLED !== 'undefined' && ESTIMATE_ENABLED && state.authMode !== 'post';
+}
+
+/* 是否处于「已授权」锁定态（前置授权且授权完成后） */
+function authLocked() {
+  return preAuthOn() && !!(state.auth && state.auth.done);
+}
+
+/* 授权向导弹窗：按游戏后台配置渲染可选发布方式 */
+/* 授权是否需要营地ID：营地ID类方式 */
+function wayNeedsCamp(way) {
+  return way === '营地ID发布' || way === '营地ID+小算渠道';
+}
+
+/* 是否扫码类方式：展示扫码授权面板 */
+function wayNeedsScan(way) {
+  return way === '营地扫码发布' || way === '营地扫码+小算渠道' || way === 'WeGame扫码发布';
+}
+
+/* ---------- 扫码授权 ---------- */
+let qrSeed = 20261221;
+let qrTimer = null;
+let qrRemain = 118;
+
+/* 生成占位二维码（原型演示用，非真实可扫码） */
+function qrDataUri() {
+  const n = 25, cell = 8, size = n * cell;
+  let s = qrSeed = (qrSeed * 1103515245 + 12345) & 0x7fffffff;
+  const rand = function () {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return s / 0x7fffffff;
+  };
+  let cells = '';
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const finderZone = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
+      if (finderZone) continue;
+      if (rand() > 0.48) {
+        cells += '<rect x="' + x * cell + '" y="' + y * cell + '" width="' + cell + '" height="' + cell + '"/>';
+      }
+    }
+  }
+  const finder = function (x, y) {
+    return '<rect x="' + x * cell + '" y="' + y * cell + '" width="' + 7 * cell + '" height="' + 7 * cell + '"/>' +
+      '<rect x="' + (x + 1) * cell + '" y="' + (y + 1) * cell + '" width="' + 5 * cell + '" height="' + 5 * cell + '" fill="#fff"/>' +
+      '<rect x="' + (x + 2) * cell + '" y="' + (y + 2) * cell + '" width="' + 3 * cell + '" height="' + 3 * cell + '"/>';
+  };
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' +
+    '<rect width="100%" height="100%" fill="#fff"/><g fill="#111">' + cells +
+    finder(0, 0) + finder(n - 7, 0) + finder(0, n - 7) + '</g></svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function paintQrCountdown(prefix) {
+  const el = $('#' + (prefix ? prefix + 'QrCountdown' : 'qrCountdown'));
+  if (!el) return;
+  const m = String(Math.floor(qrRemain / 60)).padStart(2, '0');
+  const s = String(qrRemain % 60).padStart(2, '0');
+  el.textContent = m + ':' + s;
+}
+
+function stopQrTimer() {
+  if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
+}
+
+function startQrTimer(prefix) {
+  stopQrTimer();
+  qrRemain = 118;
+  const img = $('#' + (prefix ? prefix + 'QrImg' : 'qrImg'));
+  if (img) img.src = qrDataUri();
+  paintQrCountdown(prefix);
+  qrTimer = setInterval(function () {
+    qrRemain -= 1;
+    if (qrRemain <= 0) { qrRemain = 0; stopQrTimer(); }
+    paintQrCountdown(prefix);
+  }, 1000);
+}
+
+/* 根据当前授权方式切换「账号密码」与「扫码」两种面板 */
+function syncAuthPanels() {
+  const scan = wayNeedsScan(authWizWay);
+  const cred = $('#authCredFields');
+  if (cred) cred.hidden = scan;
+  const panel = $('#authScanPanel');
+  if (panel) panel.hidden = !scan;
+  const ok = $('#authOk');
+  if (ok) ok.hidden = scan;
+  if (scan) startQrTimer(); else stopQrTimer();
+}
+
+/* 营地扫码类方式：扫码成功后同样需要选择发布角色 */
+function wayNeedsRole(way) {
+  return way === '营地扫码发布' || way === '营地扫码+小算渠道';
+}
+
+/* 扫码授权成功：营地扫码类先返回角色列表，选角后完成授权（原型直接视为授权完成） */
+function finishScanAuth() {
+  stopQrTimer();
+  state.values.publishWay = authWizWay;
+  state.confirmedRole = null;
+  if (wayNeedsRole(authWizWay)) {
+    roleCtx = 'scan';
+    state.roleIndex = 0;
+    const lead = $('#roleLead');
+    if (lead) lead.textContent = '扫码成功，该营地账号下查询到以下角色，请选择要发布的角色';
+    renderRoleList();
+    $('#authWizardModal').hidden = true;
+    $('#roleModal').hidden = false;
+    return;
+  }
+  completeScanAuth();
+}
+
+function completeScanAuth() {
+  state.auth = { done: true, way: authWizWay, estimate: typeof ESTIMATE_VALUE !== 'undefined' ? ESTIMATE_VALUE : 0 };
+  state.values.publishWay = authWizWay;
+  if (!state.values.gameAccount) state.values.gameAccount = '扫码授权账号';
+  if (!state.values.gamePassword) state.values.gamePassword = '扫码授权';
+  delete state.errors.gameAccount;
+  delete state.errors.gamePassword;
+  stopQrTimer();
+  $('#authWizardModal').hidden = true;
+  syncPublishFlow();
+  render();
+  toast('授权查询成功');
+}
+
+/* 从角色浮层返回：按来源回到授权向导 / 扫码授权弹窗 */
+function returnFromRolePicker() {
+  const ctx = roleCtx;
+  roleCtx = '';
+  if (ctx === 'aid') { openAidModal(); toast('请重新扫码登录'); return; }
+  if (ctx === 'scan') { openAuthWizard(); toast('请重新扫码授权'); return; }
+  if (ctx === 'auth') {
+    openAuthWizard();
+    const input = $('#authCampId');
+    if (input) { input.focus(); input.select(); }
+    toast('请修改营地ID后重新授权查询');
+  }
+}
+
+function renderAuthWays() {
+  const box = $('#authWays');
+  if (!box) return;
+  box.innerHTML = formPublishWays().map(function (w) {
+    const on = w === authWizWay;
+    return '<button type="button" class="tab" role="radio" aria-checked="' + on + '" data-auth-way="' + esc(w) + '">' +
+      esc(w) + '</button>';
+  }).join('');
+}
+
+/* 主按钮可用态：已选方式且必填项齐全 */
+function updateAuthOkState() {
+  const btn = $('#authOk');
+  if (!btn) return;
+  const acc = $('#authAccount');
+  const pwd = $('#authPassword');
+  const camp = $('#authCampId');
+  const needCamp = wayNeedsCamp(authWizWay);
+  const ok = !!authWizWay &&
+    String((acc && acc.value) || '').trim() !== '' &&
+    String((pwd && pwd.value) || '').trim() !== '' &&
+    (!needCamp || String((camp && camp.value) || '').trim() !== '');
+  btn.disabled = !ok;
+}
+
+function openAuthWizard() {
+  /* 默认选中表单当前发布方式（初次进入即后台配置的第一个） */
+  const list = formPublishWays();
+  authWizWay = list.indexOf(state.values.publishWay) > -1 ? state.values.publishWay : (list[0] || '');
+  renderAuthWays();
+  const acc = $('#authAccount');
+  const pwd = $('#authPassword');
+  const camp = $('#authCampId');
+  if (acc) acc.value = state.values.gameAccount || '';
+  if (pwd) pwd.value = state.values.gamePassword || '';
+  if (camp) camp.value = state.values.campUserId || '';
+  const campField = $('#authCampField');
+  if (campField) campField.hidden = !wayNeedsCamp(authWizWay);
+  const err = $('#authErr');
+  if (err) { err.hidden = true; err.textContent = ''; }
+  updateAuthOkState();
+  syncAuthPanels();
+  $('#authWizardModal').hidden = false;
+}
+
+/* 授权向导内选择发布方式：普通发布免授权，直接进入表单 */
+function pickAuthWay(way) {
+  if (!way) return;
+  authWizWay = way;
+  if (way === '普通发布') {
+    stopQrTimer();
+    $('#authWizardModal').hidden = true;
+    state.values.publishWay = way;
+    state.confirmedRole = null;
+    delete state.errors.publishWay;
+    syncPublishFlow();
+    render();
+    return;
+  }
+  renderAuthWays();
+  const campField = $('#authCampField');
+  if (campField) campField.hidden = !wayNeedsCamp(way);
+  if (!wayNeedsCamp(way)) {
+    const camp = $('#authCampId');
+    if (camp) camp.value = '';
+  }
+  const err = $('#authErr');
+  if (err) { err.hidden = true; err.textContent = ''; }
+  updateAuthOkState();
+  syncAuthPanels();
+}
+
+/* 同意授权：写回账号信息并记录估价，模拟授权成功 */
+function confirmAuthWizard() {
+  const btn = $('#authOk');
+  if (btn && btn.disabled) return;
+  const way = authWizWay;
+  if (!way || way === '普通发布') return;
+  const needCamp = wayNeedsCamp(way);
+  const acc = String($('#authAccount').value || '').trim();
+  const pwd = String($('#authPassword').value || '').trim();
+  const camp = String($('#authCampId').value || '').trim();
+  const err = $('#authErr');
+  let msg = '';
+  if (!acc) msg = '请填写游戏账号';
+  else if (!pwd) msg = '请填写游戏密码';
+  else if (needCamp && !camp) msg = '请填写营地ID';
+  if (msg) {
+    if (err) { err.textContent = msg; err.hidden = false; }
+    return;
+  }
+  state.values.gameAccount = acc;
+  state.values.gamePassword = pwd;
+  if (needCamp) state.values.campUserId = camp;
+  state.values.publishWay = way;
+  state.confirmedRole = null;
+  delete state.errors.publishWay;
+  syncPublishFlow();
+  /* 营地ID类方式：授权查询后先返回角色列表，选择角色后再完成授权与估价 */
+  if (needCamp) {
+    roleCtx = 'auth';
+    state.roleIndex = 0;
+    const lead = $('#roleLead');
+    if (lead) lead.textContent = '授权查询成功，该营地ID下查询到以下角色，请选择要发布的角色';
+    renderRoleList();
+    $('#authWizardModal').hidden = true;
+    $('#roleModal').hidden = false;
+    return;
+  }
+  state.auth = { done: true, way: way, estimate: ESTIMATE_VALUE };
+  $('#authWizardModal').hidden = true;
+  render();
+  toast('授权查询成功');
+}
+
+/* 授权查询后选定角色：完成授权与估价 */
+function finishAuthWithRole() {
+  state.auth = { done: true, way: authWizWay, estimate: typeof ESTIMATE_VALUE !== 'undefined' ? ESTIMATE_VALUE : 0 };
+  delete state.errors.publishWay;
+  syncPublishFlow();
+  render();
+  toast('授权查询成功');
+}
+
+/* 切换发布方式：清理与旧方式相关的填写内容（截图、营地ID、授权与估价） */
+function resetWayRelatedValues() {
+  state.media = [];
+  delete state.values.campUserId;
+  delete state.errors.media;
+  state.auth = { done: false, way: '', estimate: 0 };
+}
+
+/* 刚授权后切换发布方式：清空授权结果并重新走授权向导 */
+function resetAuthState() {
+  resetWayRelatedValues();
+  state.values.publishWay = '';
+  delete state.errors.publishWay;
+  state.confirmedRole = null;
+  if (typeof PUBLISH_FLOW !== 'undefined') PUBLISH_FLOW.mode = 'direct';
+  syncPublishFlow();
 }
 
 function toggleSection(card) {
@@ -385,6 +723,42 @@ function render() {
 
 /* ---------- 上传截图（发布方式下方） ---------- */
 
+/* 示例截图（内联 SVG 占位，示意需拍摄的游戏页面） */
+function sampleShotDataUri(label, accent) {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="116" viewBox="0 0 192 116">' +
+    '<rect width="192" height="116" fill="#161b24"/>' +
+    '<rect x="0" y="0" width="192" height="18" fill="#222a36"/>' +
+    '<rect x="8" y="6" width="42" height="6" rx="3" fill="' + accent + '"/>' +
+    '<rect x="58" y="6" width="26" height="6" rx="3" fill="#3a4557"/>' +
+    '<rect x="10" y="26" width="52" height="34" rx="4" fill="#2a3342"/>' +
+    '<rect x="68" y="26" width="52" height="34" rx="4" fill="#2a3342"/>' +
+    '<rect x="126" y="26" width="56" height="34" rx="4" fill="' + accent + '" opacity=".3"/>' +
+    '<rect x="10" y="66" width="80" height="6" rx="3" fill="#3a4557"/>' +
+    '<rect x="10" y="78" width="56" height="6" rx="3" fill="#3a4557"/>' +
+    '<text x="10" y="104" font-size="11" fill="#9aa6b8" font-family="sans-serif">' + label + '</text>' +
+    '</svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function mediaSamplesHtml() {
+  const list = [
+    { label: '特勤处', accent: '#ff4d2a' },
+    { label: '总资产', accent: '#1664ff' },
+    { label: '仓库', accent: '#14a06b' },
+    { label: '干员与皮肤', accent: '#8a5cff' }
+  ];
+  return '<div class="media-samples">' +
+    '<p class="ms-title">示例参考：请按以下示例拍摄，保证画面清晰、信息完整</p>' +
+    '<div class="ms-list">' +
+      list.map(function (s) {
+        return '<div class="media-sample" title="示例：' + s.label + '">' +
+          '<img src="' + sampleShotDataUri(s.label, s.accent) + '" alt="' + s.label + '截图示例" />' +
+          '<span>' + s.label + '</span></div>';
+      }).join('') +
+    '</div>' +
+  '</div>';
+}
+
 function mediaHtml() {
   const auto = autoShot();
   const required = (typeof MEDIA_UPLOAD_REQUIRED === 'undefined' ? true : MEDIA_UPLOAD_REQUIRED) && !auto;
@@ -417,7 +791,8 @@ function mediaHtml() {
       '<div class="field-label">' + (required ? '<span class="req">*</span>' : '') + '上传截图</div>' +
       '<div class="field-ctrl">' +
         selfBody +
-        '<div class="field-hint">' + hint + '</div>' + errHtml +
+        '<div class="field-hint">' + hint + '</div>' +
+        mediaSamplesHtml() + errHtml +
       '</div>' +
     '</div>' +
   '</div>';
@@ -553,14 +928,19 @@ function tabsHtml(f) {
   const val = state.values[f.id];
   const selected = multi ? (Array.isArray(val) ? val : []) : [String(val == null ? '' : val)];
   const subMap = SUB_OPTIONS[f.id] || {};
+  /* 已授权后发布方式锁定：选项卡禁用，另提供「切换发布方式」入口 */
+  const lockWay = f.id === 'publishWay' && authLocked();
+  /* 发布方式取后台配置顺序（同一运营商最多 2 个，允许跳过营地发布时补普通发布） */
+  const options = f.id === 'publishWay' ? formPublishWays() : f.options;
   const inner = '<div class="tabs" role="' + (multi ? 'group' : 'radiogroup') + '" aria-label="' + esc(f.label) + '">' +
-    f.options.map(function (opt) {
+    options.map(function (opt) {
       const picked = selected.indexOf(opt) > -1;
       const subText = picked ? subValueText(f.id, opt) : '';
       const on = picked && (!subMap[opt] || !!subText);
-      return '<button type="button" class="tab" role="' + (multi ? 'checkbox' : 'radio') + '" ' +
+      return '<button type="button" class="tab' + (lockWay ? ' is-disabled' : '') + '" role="' + (multi ? 'checkbox' : 'radio') + '" ' +
         'aria-checked="' + on + '" data-act="' + (multi ? 'multi' : 'pick') + '" ' +
         'data-field="' + f.id + '" data-value="' + esc(opt) + '"' +
+        (lockWay ? ' disabled aria-disabled="true"' : '') +
         (subText ? ' data-tip="已选：' + esc(subText) + '"' : '') + '>' +
         '<span class="tab-label">' + esc(opt) + '</span>' +
         (subMap[opt] ? '<span class="tab-caret" aria-hidden="true"></span>' : '') +
@@ -569,7 +949,11 @@ function tabsHtml(f) {
   '</div>' +
   '<div class="sub-extras" data-sub-extras="' + f.id + '">' + subExtrasHtml(f) + '</div>';
 
-  if (!multi) return inner;
+  if (!multi) {
+    return inner + (lockWay
+      ? '<div class="way-switch-row"><button type="button" class="btn ghost sm" data-act="switch-way">切换发布方式</button></div>'
+      : '');
+  }
 
   return '<div class="tabs-wrap" data-tabs-wrap="' + f.id + '">' +
     '<input type="search" class="tabs-search" placeholder="搜索选项" data-act="search" data-field="' + f.id + '" hidden />' +
@@ -663,6 +1047,8 @@ function finalTitle() {
 }
 
 function controlHtml(f) {
+  /* 授权完成后账号信息只读（保留值，需切换发布方式重新授权才能修改） */
+  const authReadonly = state.auth.done && AUTH_ACCOUNT_FIELDS.indexOf(f.id) > -1 ? ' readonly' : '';
   if (f.type === 'tabs' || f.type === 'multi') {
     return tabsHtml(f) + (f.id === 'tradeTime' ? tradeTimeSummaryHtml() : '');
   }
@@ -683,7 +1069,8 @@ function controlHtml(f) {
   if (f.type === 'password') {
     return '<div class="password-wrap">' +
       '<input type="' + (state.showPwd ? 'text' : 'password') + '" data-act="input" data-field="' + f.id + '" ' +
-        'placeholder="' + esc(f.placeholder || '') + '" value="' + esc(state.values[f.id] || '') + '" autocomplete="new-password" />' +
+        'placeholder="' + esc(f.placeholder || '') + '" value="' + esc(state.values[f.id] || '') + '"' + authReadonly +
+        ' autocomplete="new-password" />' +
       '<button type="button" class="pwd-toggle" data-act="toggle-pwd" aria-label="' + (state.showPwd ? '隐藏密码' : '显示密码') + '">' +
         eyeSvg(!state.showPwd) +
       '</button>' +
@@ -703,7 +1090,7 @@ function controlHtml(f) {
   return '<div class="control' + (f.unit ? ' has-unit' : '') + '">' +
     '<input type="text" ' + (numeric ? 'inputmode="decimal" ' : (f.type === 'tel' ? 'inputmode="tel" ' : '')) +
       'data-act="input" data-field="' + f.id + '" placeholder="' + esc(f.placeholder || '') + '" ' +
-      'value="' + esc(state.values[f.id] || '') + '" />' + unit +
+      'value="' + esc(state.values[f.id] || '') + '"' + authReadonly + ' />' + unit +
   '</div>';
 }
 
@@ -715,7 +1102,11 @@ function fieldHtml(f, badge) {
   const tipLink = f.hint && state.fieldTips && f.hintLink
     ? ' <a class="field-hint-link" href="' + esc(f.hintLink.href) + '" target="_blank" rel="noopener">' + esc(f.hintLink.text) + '</a>'
     : '';
-  const hint = f.hint && state.fieldTips ? '<div class="field-hint">' + f.hint + tipLink + '</div>' : '';
+  /* 已授权字段用授权提示替换原提示，避免多条提示堆叠；价格字段下方追加平台估价参考 */
+  const hint = (state.auth.done && AUTH_ACCOUNT_FIELDS.indexOf(f.id) > -1
+    ? '<div class="field-hint">已授权，需修改账号信息请切换发布方式重新授权</div>'
+    : (f.hint && state.fieldTips ? '<div class="field-hint">' + f.hint + tipLink + '</div>' : '')) +
+    (f.id === 'price' ? priceEstimateHtml() : '');
   const badgeHtml = badge ? '<span class="type-badge">' + badge + '</span>' : '';
   return '<div class="field' + (err ? ' has-error' : '') + (hasSubErr ? ' has-sub-error' : '') + '" data-field="' + f.id + '" id="field-' + f.id + '">' +
     '<div class="field-row">' +
@@ -730,10 +1121,20 @@ function fieldHtml(f, badge) {
   '</div>';
 }
 
+/* 价格下方展示平台估价参考：仅已授权且当前方式需要授权时展示，不自动填价 */
+function priceEstimateHtml() {
+  if (!state.auth.done) return '';
+  if (typeof AUTH_REQUIRED_WAYS === 'undefined' || AUTH_REQUIRED_WAYS.indexOf(state.values.publishWay) === -1) return '';
+  const n = Number(typeof ESTIMATE_VALUE === 'undefined' ? 0 : ESTIMATE_VALUE) || 0;
+  const money = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return '<div class="price-estimate">平台估价参考：¥' + money + '（基于授权获取的账号信息估算，仅供参考）</div>';
+}
+
 function groupFieldsHtml(g, badge) {
   const fields = visibleFields(g).filter(function (f) { return !f.advanced; })
     .map(function (f) { return fieldHtml(f, badge); }).join('');
-  return fields + (g.key === 'trade' ? '<div class="price-calc" id="priceCalc">' + priceCalcBody() + '</div>' : '');
+  return fields +
+    (g.key === 'trade' ? '<div class="price-calc" id="priceCalc">' + priceCalcBody() + '</div>' : '');
 }
 
 function advancedFieldsHtml(g) {
@@ -1008,9 +1409,11 @@ function validate() {
 /* 发布方式 → 验号/提交流程（后台可配置）：direct 直接提交、campId 营地ID查询、xiaosuan 扫码/授权验号 */
 const PUBLISH_WAY_FLOW = {
   '普通发布': 'direct',
-  '极速发布': 'xiaosuan',
-  '扫码发布': 'xiaosuan',
+  '新快捷发布': 'xiaosuan',
   '营地ID发布': 'campId',
+  '营地扫码发布': 'xiaosuan',
+  '营地ID+小算渠道': 'campId',
+  '营地扫码+小算渠道': 'xiaosuan',
   'WeGame扫码发布': 'xiaosuan'
 };
 
@@ -1029,6 +1432,8 @@ function submit() {
     state.listingDone = false;
   }
   if (typeof PUBLISH_FLOW !== 'undefined' && PUBLISH_FLOW.mode === 'campId') {
+    /* 前置授权时已在授权查询环节选定角色，提交时不再重复查询 */
+    if (authLocked() && state.confirmedRole) { finishSubmit('campId'); return; }
     queryCampRole();
     return;
   }
@@ -1046,6 +1451,9 @@ function queryCampRole() {
     showQueryFail(id);
     return;
   }
+  roleCtx = 'submit';
+  const lead = $('#roleLead');
+  if (lead) lead.textContent = '该营地ID下查询到以下角色，请选择要发布的角色';
   state.roleIndex = 0;
   renderRoleList();
   $('#roleModal').hidden = false;
@@ -1089,21 +1497,31 @@ function openAidModal() {
   if (way === 'WeGame扫码发布') {
     if (title) title.textContent = 'WeGame 扫码授权验号';
     if (lead) lead.textContent = '发布前需使用 WeGame 扫码登录所售账号，平台自动完成截图与垂直属性识别，结果回填到表单隐藏字段。';
-  } else if (way === '扫码发布') {
+  } else if (way === '营地扫码发布' || way === '营地扫码+小算渠道') {
     if (title) title.textContent = '扫码登录验号';
     if (lead) lead.textContent = '发布前需使用手机扫码登录所售账号，平台自动完成截图与垂直属性识别，结果回填到表单隐藏字段。';
-  } else if (way === '极速发布') {
-    if (title) title.textContent = '极速发布 · 授权验号';
-    if (lead) lead.textContent = '极速发布需授权平台使用表单内填写的账号密码登录游戏，自动完成截图与垂直属性识别，结果回填到表单隐藏字段。';
+  } else if (way === '新快捷发布' || way === '营地ID+小算渠道') {
+    if (title) title.textContent = '新快捷发布 · 授权验号';
+    if (lead) lead.textContent = '新快捷发布需授权平台使用表单内填写的账号密码登录游戏，自动完成截图与垂直属性识别，结果回填到表单隐藏字段。';
   } else {
     if (title) title.textContent = '授权小算完成验号';
     if (lead) lead.textContent = '发布前需授权小算（合作方）使用表单内填写的账号密码登录游戏，自动完成截图与垂直属性识别，结果回填到表单隐藏字段。';
   }
+  /* 扫码类方式：展示二维码面板，隐藏账号说明与「同意授权」 */
+  const scan = wayNeedsScan(way);
+  const scanPanel = $('#aidScanPanel');
+  if (scanPanel) scanPanel.hidden = !scan;
+  const aidList = document.querySelector('#aidModal .aid-list');
+  if (aidList) aidList.hidden = scan;
+  const aidOk = $('#aidOk');
+  if (aidOk) aidOk.hidden = scan;
+  if (scan) startQrTimer('aid'); else stopQrTimer();
   $('#aidModal').hidden = false;
 }
 
 /* 暂不授权：商品进入「待审核列表」，返回首页并提示 */
 function skipAid() {
+  stopQrTimer();
   $('#aidModal').hidden = true;
   setListingStatus('pending');
   goPage('home');
@@ -1674,6 +2092,77 @@ document.addEventListener('click', function (e) {
     return;
   }
 
+  /* 扫码授权面板：刷新二维码 / 模拟扫码成功 */
+  if (t.id === 'qrRefresh') {
+    qrSeed += 17;
+    startQrTimer();
+    toast('二维码已刷新');
+    return;
+  }
+  if (t.id === 'qrDone') {
+    finishScanAuth();
+    return;
+  }
+  if (t.id === 'aidQrRefresh') {
+    qrSeed += 17;
+    startQrTimer('aid');
+    toast('二维码已刷新');
+    return;
+  }
+  if (t.id === 'aidQrDone') {
+    $('#aidModal').hidden = true;
+    stopQrTimer();
+    /* 营地扫码类：扫码成功后同样先选择发布角色 */
+    if (wayNeedsRole(state.values.publishWay)) {
+      roleCtx = 'aid';
+      state.roleIndex = 0;
+      const lead = $('#roleLead');
+      if (lead) lead.textContent = '扫码成功，该营地账号下查询到以下角色，请选择要发布的角色';
+      renderRoleList();
+      $('#roleModal').hidden = false;
+      return;
+    }
+    if (PUBLISH_FLOW.authFail) { showAuditFail(); return; }
+    finishSubmit(state.confirmedRole ? 'campId' : 'xiaosuan');
+    return;
+  }
+
+  /* 原型控制台：切换授权时机 */
+  const authModeBtn = t.closest('[data-authmode]');
+  if (authModeBtn) {
+    const mode = authModeBtn.getAttribute('data-authmode');
+    if (mode === state.authMode) return;
+    state.authMode = mode;
+    $$('[data-authmode]').forEach(function (b) {
+      const on = b.getAttribute('data-authmode') === mode;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $('#authWizardModal').hidden = true;
+    $('#waySwitchModal').hidden = true;
+    pendingWay = null;
+    pendingSwitchReauth = false;
+    if (mode === 'post') {
+      stopQrTimer();
+      state.auth = { done: false, way: '', estimate: 0 };
+      state.media = [];
+      delete state.values.campUserId;
+      render();
+      toast('已切换为后置授权：提交时授权，表单内可直接切换发布方式');
+    } else {
+      state.auth = { done: false, way: '', estimate: 0 };
+      state.confirmedRole = null;
+      const firstWay = formPublishWays()[0] || '';
+      state.values.publishWay = firstWay;
+      delete state.errors.publishWay;
+      syncPublishFlow();
+      render();
+      if (state.page === 'form' && AUTH_REQUIRED_WAYS.indexOf(firstWay) > -1) openAuthWizard();
+      toast('已切换为前置授权：进入表单需先授权并估价');
+    }
+    return;
+  }
+
   const scrollBtn = t.closest('[data-act="scroll"]');
   if (scrollBtn) {
     const key = scrollBtn.getAttribute('data-target');
@@ -1708,6 +2197,39 @@ document.addEventListener('click', function (e) {
     return;
   }
 
+  /* 前置授权向导：选择发布方式 / 同意授权 */
+  const authWayBtn = t.closest('[data-auth-way]');
+  if (authWayBtn) {
+    pickAuthWay(authWayBtn.getAttribute('data-auth-way'));
+    return;
+  }
+
+  if (t.closest('#authOk')) { confirmAuthWizard(); return; }
+
+  /* 已授权后切换发布方式：已填超过 20% 才弹确认，否则直接进入重新授权 */
+  if (t.closest('[data-act="switch-way"]')) {
+    pendingWay = null;
+    if (formFillPercent() <= WAY_SWITCH_CONFIRM_PERCENT) {
+      pendingSwitchReauth = false;
+      resetAuthState();
+      render();
+      openAuthWizard();
+      return;
+    }
+    pendingSwitchReauth = true;
+    const tip = $('#waySwitchTip');
+    if (tip) tip.textContent = '切换后需要重新授权，当前授权结果与估价将失效';
+    const pts = $('#waySwitchPoints');
+    if (pts) {
+      pts.innerHTML = '<li>需要重新完成授权与估价后才能继续发布</li>' +
+        '<li>已上传截图、营地ID 等与方式相关的内容将清空</li>';
+    }
+    const path = $('#waySwitchPath');
+    if (path) path.hidden = true;
+    $('#waySwitchModal').hidden = false;
+    return;
+  }
+
   const pickBtn = t.closest('[data-act="pick"]');
   if (pickBtn) {
     const id = pickBtn.getAttribute('data-field');
@@ -1722,15 +2244,41 @@ document.addEventListener('click', function (e) {
       return;
     }
 
-    state.values[id] = val;
-    delete state.errors[id];
     if (id === 'publishWay') {
-      state.confirmedRole = null;
-      syncPublishFlow();
-      render();
-      toast('发布方式已切换为「' + val + '」');
+      /* 启用估价但尚未授权时，选择需要授权的方式必须先完成授权 */
+      if (preAuthOn() && !state.auth.done &&
+          typeof AUTH_REQUIRED_WAYS !== 'undefined' && AUTH_REQUIRED_WAYS.indexOf(val) > -1) {
+        openAuthWizard();
+        pickAuthWay(val);
+        return;
+      }
+      const current = state.values.publishWay;
+      const pct = formFillPercent();
+      if (current && current !== val && pct > WAY_SWITCH_CONFIRM_PERCENT) {
+        pendingWay = val;
+        pendingSwitchReauth = false;
+        const tip = $('#waySwitchTip');
+        if (tip) tip.textContent = '切换后将清空与发布方式相关的内容';
+        const pts = $('#waySwitchPoints');
+        if (pts) {
+          pts.innerHTML = '<li>已上传截图、营地ID 等与方式相关的内容将清空</li>' +
+            '<li>标题、价格、属性等其余已填内容会保留</li>';
+        }
+        const path = $('#waySwitchPath');
+        if (path) {
+          path.hidden = false;
+          path.innerHTML = '<b>' + current + '</b><i>→</i><b>' + val + '</b>';
+        }
+        $('#waySwitchModal').hidden = false;
+        return;
+      }
+      delete state.errors[id];
+      applyPublishWay(val);
       return;
     }
+
+    state.values[id] = val;
+    delete state.errors[id];
     if (hasDependents(id)) { render(); return; }
     updateTabsDom(id);
     updateChrome();
@@ -2011,6 +2559,7 @@ document.addEventListener('click', function (e) {
 
   if (t.closest('#roleRetry')) {
     $('#roleModal').hidden = true;
+    if (roleCtx) { returnFromRolePicker(); return; }
     focusCampId();
     toast('请修改营地ID后重新发布');
     return;
@@ -2019,12 +2568,33 @@ document.addEventListener('click', function (e) {
   if (t.closest('#roleOk')) {
     state.confirmedRole = CAMP_ROLES[state.roleIndex] || null;
     $('#roleModal').hidden = true;
+    if (roleCtx === 'auth') {
+      roleCtx = '';
+      finishAuthWithRole();
+      return;
+    }
+    if (roleCtx === 'scan') {
+      roleCtx = '';
+      completeScanAuth();
+      return;
+    }
+    if (roleCtx === 'aid') {
+      roleCtx = '';
+      if (PUBLISH_FLOW.authFail) { showAuditFail(); return; }
+      finishSubmit('campId');
+      return;
+    }
+    roleCtx = '';
     if (PUBLISH_FLOW.needXiaosuan) openAidModal();
     else finishSubmit('campId');
     return;
   }
 
-  if (t.id === 'roleModal') { $('#roleModal').hidden = true; return; }
+  if (t.id === 'roleModal') {
+    $('#roleModal').hidden = true;
+    if (roleCtx) returnFromRolePicker();
+    return;
+  }
 
   /* 授权小算验号 */
   if (t.closest('#aidOk')) {
@@ -2100,6 +2670,34 @@ document.addEventListener('click', function (e) {
     return;
   }
 
+  if (t.closest('#waySwitchOk')) {
+    $('#waySwitchModal').hidden = true;
+    if (pendingSwitchReauth) {
+      /* 已授权后切换：清空授权结果与估价，重新进入授权向导 */
+      pendingSwitchReauth = false;
+      pendingWay = null;
+      resetAuthState();
+      render();
+      openAuthWizard();
+      return;
+    }
+    const val = pendingWay;
+    pendingWay = null;
+    if (val) {
+      delete state.errors.publishWay;
+      resetWayRelatedValues();
+      applyPublishWay(val);
+    }
+    return;
+  }
+
+  if (t.closest('#waySwitchCancel') || t.closest('#waySwitchClose') || t.id === 'waySwitchModal') {
+    pendingWay = null;
+    pendingSwitchReauth = false;
+    $('#waySwitchModal').hidden = true;
+    return;
+  }
+
   if (t.closest('#modalOk')) {
     $('#successModal').hidden = true;
     goPage('home');
@@ -2114,6 +2712,12 @@ document.addEventListener('click', function (e) {
 });
 
 document.addEventListener('input', function (e) {
+  /* 授权向导内输入：同步主按钮可用态 */
+  if (e.target.closest('#authWizardModal')) {
+    updateAuthOkState();
+    return;
+  }
+
   const search = e.target.closest('[data-act="search"]');
   if (search) {
     filterTabs(search);
@@ -2145,13 +2749,20 @@ document.addEventListener('change', function (e) {
   }
 
   if (e.target.id === 'allWays') {
-    const list = e.target.checked ? PUBLISH_WAYS.slice() : DEFAULT_PUBLISH_WAYS.slice();
-    GAME.publishWays = list;
+    /* 控制是否允许跳过营地发布：开启时表单补【普通发布】，关闭时只保留后台配置的 2 个方式 */
+    GAME.allowSkipCamp = e.target.checked;
+    const list = formPublishWays();
     FIELDS.publishWay.options = list;
-    if (list.indexOf(state.values.publishWay) === -1) state.values.publishWay = list[0];
+    if (list.indexOf(state.values.publishWay) === -1) {
+      state.values.publishWay = list[0] || '';
+      state.confirmedRole = null;
+    }
     syncPublishFlow();
     render();
-    toast(e.target.checked ? '已模拟展示全部 5 种发布方式' : '已恢复该游戏的 3 种发布方式配置');
+    if (preAuthOn() && !state.auth.done && AUTH_REQUIRED_WAYS.indexOf(state.values.publishWay) > -1) {
+      openAuthWizard();
+    }
+    toast(e.target.checked ? '已允许跳过营地发布，表单展示【普通发布】' : '已关闭跳过营地发布，仅展示后台配置方式');
     return;
   }
 
