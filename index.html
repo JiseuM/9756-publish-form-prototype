@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>三角洲行动 · 账号发布（交互优化原型）</title>
-<link rel="stylesheet" href="styles.css?v=20261218d" />
+<link rel="stylesheet" href="styles.css?v=20261221q" />
 </head>
 <body>
 
@@ -166,63 +166,126 @@
 
 <!-- ================= 游戏选择 ================= -->
 <div class="page-view games-view" id="viewGames" hidden>
-  <div class="games-wrap">
-    <div class="games-top">
-      <a class="home-logo small" href="#" data-page="home"><b>7881</b><i>.com</i></a>
+  <div class="sell-head">
+    <div class="sell-head-inner">
+      <a class="home-logo sell-logo" href="#" data-page="home" aria-label="7881 首页"><b>7881</b><i>.com</i><small>开心游戏 放心交易</small></a>
       <span class="gt-divider" aria-hidden="true"></span>
       <b class="gt-title">发布商品</b>
-      <p class="gt-warn">让您进行私下交易，任何电话（含400）、QQ、短信联系您进行私下交易的均为诈骗；如您有新订单成交，请<em>务必</em>前往 7881 订单处理中心操作。</p>
-    </div>
-
-    <section class="games-history" aria-label="历史发布记录">
-      <div class="gh-head">
-        <b>历史发布记录</b><span>（展示最近10条）</span>
-        <button type="button" class="gh-more" data-toast="展开记录（原型演示）">展开记录 ⌄</button>
+      <div class="sell-marquee" aria-label="防诈骗提示">
+        <p class="sell-marquee-track"><span>交易均为诈骗；如有新订单成交，请【务必】前往 7881-订单处理中心-订单详情处提取买家信息进行发货！&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;7881 不会以任何名义让您进行私下交易，任何电话（含 400）、QQ、短信联系您让您进行私下交易的均为诈骗。</span><span>交易均为诈骗；如有新订单成交，请【务必】前往 7881-订单处理中心-订单详情处提取买家信息进行发货！&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;7881 不会以任何名义让您进行私下交易，任何电话（含 400）、QQ、短信联系您让您进行私下交易的均为诈骗。</span></p>
       </div>
-      <div class="gh-list">
-        <a class="gh-item" href="#" data-toast="王者荣耀（原型演示）"><span class="gicon g1">王者</span><b>王者荣耀</b><i>热门游戏</i></a>
-        <a class="gh-item is-on" href="#" data-page="form"><span class="gicon g2">三角洲</span><b>三角洲行动</b><i>热门游戏</i></a>
-        <a class="gh-item" href="#" data-toast="穿越火线（原型演示）"><span class="gicon g3">CF</span><b>穿越火线</b><i>热门游戏</i></a>
-        <a class="gh-item" href="#" data-toast="原神（原型演示）"><span class="gicon g4">原神</span><b>原神</b><i>热门游戏</i></a>
-        <a class="gh-item" href="#" data-toast="DNF（原型演示）"><span class="gicon g5">DNF</span><b>DNF</b><i>热门游戏</i></a>
+    </div>
+  </div>
+
+  <div class="sell-canvas">
+    <div class="games-wrap">
+      <div class="sell-card">
+
+        <section class="hist-bar" id="histBar">
+          <button type="button" class="hist-toggle" id="histToggle" aria-expanded="false" aria-controls="histList">
+            <b>历史发布记录</b><span>（展示最近10条）</span>
+            <em id="histToggleText">展开记录 ⌄</em>
+          </button>
+          <ol class="hist-list" id="histList" hidden>
+            <li><button type="button" class="hist-item" data-game="三角洲行动" data-region="游戏官方" data-type="账号" data-operator="steam国服">三角洲行动<span class="sep">&gt;</span>账号<span class="sep">&gt;</span>steam国服<span class="sep">&gt;</span>游戏官方<span class="sep">&gt;</span>平台代发<span class="sep">&gt;</span></button></li>
+            <li><button type="button" class="hist-item" data-game="魔兽世界时光服" data-region="时光服" data-type="账号" data-operator="网易">魔兽世界时光服<span class="sep">&gt;</span>账号<span class="sep">&gt;</span>网易<span class="sep">&gt;</span>时光服<span class="sep">&gt;</span>平台代发<span class="sep">&gt;</span></button></li>
+            <li><button type="button" class="hist-item" data-game="王者荣耀" data-region="安卓QQ区" data-type="账号" data-operator="QQ">王者荣耀<span class="sep">&gt;</span>账号<span class="sep">&gt;</span>QQ<span class="sep">&gt;</span>安卓QQ区<span class="sep">&gt;</span>平台代发<span class="sep">&gt;</span></button></li>
+            <li><button type="button" class="hist-item" data-game="穿越火线" data-region="南部战区" data-type="账号" data-operator="QQ">穿越火线<span class="sep">&gt;</span>账号<span class="sep">&gt;</span>QQ<span class="sep">&gt;</span>南部战区<span class="sep">&gt;</span>平台代发<span class="sep">&gt;</span></button></li>
+            <li><button type="button" class="hist-item" data-game="命运方舟" data-region="卢特兰" data-type="游戏币" data-operator="steam国服">命运方舟<span class="sep">&gt;</span>游戏币<span class="sep">&gt;</span>steam国服<span class="sep">&gt;</span>卢特兰<span class="sep">&gt;</span>平台代发<span class="sep">&gt;</span></button></li>
+            <li><button type="button" class="hist-item" data-game="原神" data-region="天空岛" data-type="账号" data-operator="米哈游">原神<span class="sep">&gt;</span>账号<span class="sep">&gt;</span>米哈游<span class="sep">&gt;</span>天空岛<span class="sep">&gt;</span>平台代发<span class="sep">&gt;</span></button></li>
+          </ol>
+        </section>
+
+        <section class="guess" aria-label="猜你想卖">
+          <b class="guess-ribbon">猜你想卖</b>
+          <div class="guess-row">
+            <a class="guess-item" href="#" data-game="三角洲行动"><span class="gicon g2">三角洲<em class="gi-badge">热门</em></span><b>三角洲行动</b></a>
+            <a class="guess-item" href="#" data-game="魔兽世界正式服"><span class="gicon g3">魔兽<em class="gi-badge">新服</em></span><b>(国服)魔兽正式服</b></a>
+            <a class="guess-item" href="#" data-game="魔兽世界时光服"><span class="gicon g3">时光<em class="gi-badge">限时</em></span><b>魔兽世界时光服</b></a>
+            <a class="guess-item" href="#" data-game="魔兽世界无限"><span class="gicon g3">魔兽<em class="gi-badge">热门</em></span><b>魔兽世界无限</b></a>
+            <a class="guess-item" href="#" data-game="王者荣耀"><span class="gicon g1">王者<em class="gi-badge">热门</em></span><b>王者荣耀</b></a>
+            <a class="guess-item" href="#" data-game="疯狂水世界"><span class="gicon g6">疯狂<em class="gi-badge">新游</em></span><b>疯狂水世界</b></a>
+            <a class="guess-item" href="#" data-game="穿越火线"><span class="gicon g5">CF<em class="gi-badge">热门</em></span><b>穿越火线</b></a>
+            <a class="guess-item" href="#" data-game="地下城与勇士"><span class="gicon g5">DNF<em class="gi-badge">热门</em></span><b>地下城与勇士</b></a>
+            <a class="guess-item" href="#" data-game="英雄联盟"><span class="gicon g6">LOL<em class="gi-badge">热门</em></span><b>英雄联盟</b></a>
+            <a class="guess-item" href="#" data-game="原神"><span class="gicon g4">原神<em class="gi-badge">手游</em></span><b>原神</b></a>
+          </div>
+        </section>
+
+        <div class="games-tabs" role="tablist" aria-label="游戏分类">
+          <a href="#" class="is-on" data-gtab="all" role="tab" aria-selected="true">全部游戏</a>
+          <i class="gt-sep" aria-hidden="true">/</i>
+          <a href="#" data-gtab="pc" role="tab" aria-selected="false">端游</a>
+          <i class="gt-sep" aria-hidden="true">/</i>
+          <a href="#" data-gtab="mobile" role="tab" aria-selected="false">手游</a>
+          <i class="gt-sep" aria-hidden="true">/</i>
+          <a href="#" data-gtab="wow" role="tab" aria-selected="false">魔兽系列</a>
+          <span class="gt-help"><a href="#" data-toast="提交游戏/区服/类目增改需求（原型演示）">找不到您要的游戏/区服/类目?</a></span>
+        </div>
+
+        <div class="games-filter" id="gamesFilter">
+          <div class="ga-alpha" aria-label="热门与首字母筛选">
+            <b class="is-on" data-alpha="all">热门</b>
+            <span data-alpha="A">A</span><span data-alpha="B">B</span><span data-alpha="C">C</span><span data-alpha="D">D</span><span data-alpha="E">E</span><span data-alpha="F">F</span><span data-alpha="G">G</span><span data-alpha="H">H</span><span data-alpha="J">J</span><span data-alpha="K">K</span><span data-alpha="L">L</span><span data-alpha="M">M</span><span data-alpha="N">N</span><span data-alpha="O">O</span><span data-alpha="P">P</span><span data-alpha="Q">Q</span><span data-alpha="R">R</span><span data-alpha="S">S</span><span data-alpha="T">T</span><span data-alpha="W">W</span><span data-alpha="X">X</span><span data-alpha="Y">Y</span><span data-alpha="Z">Z</span>
+          </div>
+          <label class="ga-search">
+            <input type="text" id="gameSearch" placeholder="请输入游戏名称" aria-label="请输入游戏名称" />
+            <span aria-hidden="true">⌕</span>
+          </label>
+        </div>
+
+        <div class="games-grid" id="gamesGrid">
+          <a class="game-card" href="#" data-name="冒险岛怀旧服" data-kind="pc" data-alpha="M" data-hot="1"><span class="gicon g1">冒险<br />岛<em class="gc-badge">热门</em></span><b>冒险岛怀旧服</b></a>
+          <a class="game-card" href="#" data-name="地下城与勇士" data-kind="pc" data-alpha="D" data-hot="1"><span class="gicon g5">DNF<em class="gc-badge">热门</em></span><b>地下城与勇士</b></a>
+          <a class="game-card" href="#" data-name="魔兽世界无限" data-kind="pc" data-alpha="M" data-hot="1"><span class="gicon g3">魔兽<br />无限<em class="gc-badge">热门</em></span><b>魔兽世界无限</b></a>
+          <a class="game-card" href="#" data-name="永恒之塔2国际服" data-kind="pc" data-alpha="Y" data-hot="1"><span class="gicon g6">AION<em class="gc-badge">新服</em></span><b>永恒之塔2国际服</b></a>
+          <a class="game-card" href="#" data-name="王者荣耀" data-kind="mobile" data-alpha="W" data-hot="1"><span class="gicon g1">王者<em class="gc-badge">热门</em></span><b>王者荣耀</b></a>
+          <a class="game-card" href="#" data-name="三角洲行动" data-kind="pc" data-alpha="S" data-hot="1"><span class="gicon g2">三角洲<em class="gc-badge">热门</em></span><b>三角洲行动</b></a>
+          <a class="game-card" href="#" data-name="魔兽世界时光服" data-kind="pc" data-alpha="M" data-hot="1"><span class="gicon g3">时光<em class="gc-badge">限时</em></span><b>魔兽世界时光服</b></a>
+          <a class="game-card" href="#" data-name="命运方舟" data-kind="pc" data-alpha="M" data-hot="1"><span class="gicon g4">方舟<em class="gc-badge">热门</em></span><b>命运方舟</b></a>
+          <a class="game-card" href="#" data-name="和平精英" data-kind="mobile" data-alpha="H" data-hot="1"><span class="gicon g5">和平<em class="gc-badge">热门</em></span><b>和平精英</b></a>
+          <a class="game-card" href="#" data-name="穿越火线" data-kind="pc" data-alpha="C" data-hot="1"><span class="gicon g3">CF<em class="gc-badge">热门</em></span><b>穿越火线</b></a>
+          <a class="game-card" href="#" data-name="原神" data-kind="mobile" data-alpha="Y" data-hot="1"><span class="gicon g4">原神<em class="gc-badge">手游</em></span><b>原神</b></a>
+          <a class="game-card" href="#" data-name="英雄联盟" data-kind="pc" data-alpha="Y" data-hot="1"><span class="gicon g6">LOL<em class="gc-badge">热门</em></span><b>英雄联盟</b></a>
+          <a class="game-card" href="#" data-name="诛仙世界" data-kind="pc" data-alpha="Z" data-hot="1"><span class="gicon g2">诛仙<em class="gc-badge">新服</em></span><b>诛仙世界</b></a>
+          <a class="game-card" href="#" data-name="逆水寒畅玩服" data-kind="pc" data-alpha="N" data-hot="1"><span class="gicon g5">逆水寒<em class="gc-badge">热门</em></span><b>逆水寒畅玩服</b></a>
+          <a class="game-card" href="#" data-name="无畏契约" data-kind="pc" data-alpha="W" data-hot="1"><span class="gicon g3">无畏<em class="gc-badge">热门</em></span><b>无畏契约</b></a>
+          <a class="game-card" href="#" data-name="剑侠世界4:无限" data-kind="mobile" data-alpha="J" data-hot="1"><span class="gicon g1">剑侠<em class="gc-badge">返场</em></span><b>剑侠世界4:无限</b></a>
+          <a class="game-card" href="#" data-name="魔兽世界正式服" data-kind="pc" data-alpha="M" data-hot="1"><span class="gicon g3">魔兽<em class="gc-badge">新服</em></span><b>(国服)魔兽正式服</b></a>
+          <a class="game-card" href="#" data-name="疯狂水世界" data-kind="mobile" data-alpha="F" data-hot="1"><span class="gicon g6">疯狂<em class="gc-badge">新游</em></span><b>疯狂水世界</b></a>
+        </div>
+        <p class="games-empty" id="gamesEmpty" hidden>没有找到匹配的游戏，换个关键词或字母试试</p>
+
+        <section class="cascade" id="cascade" hidden aria-label="选择区服、商品类型与运营商">
+          <div class="cp-col">
+            <div class="cp-head"><span>已选：</span><b id="cpGameValue">三角洲行动</b></div>
+            <label class="cp-search"><span aria-hidden="true">⌕</span><input type="text" id="cpQGame" data-col="game" placeholder="请输入中文或拼音" aria-label="搜索游戏" /></label>
+            <ul class="cp-list" id="cpListGame"></ul>
+          </div>
+          <div class="cp-col">
+            <div class="cp-head"><span>已选：</span><b id="cpRegionValue" class="is-empty">请选择区服</b></div>
+            <label class="cp-search"><span aria-hidden="true">⌕</span><input type="text" id="cpQRegion" data-col="region" placeholder="请输入中文或拼音" aria-label="搜索区服" /></label>
+            <ul class="cp-list" id="cpListRegion"></ul>
+          </div>
+          <div class="cp-col">
+            <div class="cp-head"><span>已选：</span><b id="cpTypeValue" class="is-empty">请选择商品类型</b></div>
+            <label class="cp-search"><span aria-hidden="true">⌕</span><input type="text" id="cpQType" data-col="type" placeholder="请输入中文或拼音" aria-label="搜索商品类型" /></label>
+            <ul class="cp-list" id="cpListType"></ul>
+          </div>
+          <div class="cp-col">
+            <div class="cp-head"><span>已选：</span><b id="cpOperatorValue" class="is-empty">请选择运营商</b></div>
+            <label class="cp-search"><span aria-hidden="true">⌕</span><input type="text" id="cpQOperator" data-col="operator" placeholder="请输入中文或拼音" aria-label="搜索运营商" /></label>
+            <ul class="cp-list" id="cpListOperator"></ul>
+            <p class="cp-tip" id="cpTip" hidden><i aria-hidden="true">!</i>重要提示：游戏账号交易时需连同绑定账号一同出售，如 QQ、微信或其他账号。</p>
+          </div>
+        </section>
+
+        <div class="pick-foot" id="pickFoot" hidden>
+          <button type="button" class="pick-next" id="pickNext" disabled>下一步，填写商品信息</button>
+          <a class="pick-batch" href="#" data-toast="批量发布：跳转卖家工具批量发单（原型演示）">点击批量发布 &gt;</a>
+        </div>
+
       </div>
-    </section>
-
-    <div class="games-tabs">
-      <a href="#" class="is-on">全部游戏</a>
-      <a href="#" data-toast="端游分类（原型演示）">端游</a>
-      <a href="#" data-toast="手游分类（原型演示）">手游</a>
-      <a href="#" data-toast="魔兽系列（原型演示）">魔兽系列</a>
-      <span class="gt-help">找不到你要的游戏/区服/类目？</span>
-    </div>
-
-    <div class="games-filter">
-      <div class="ga-alpha" aria-label="首字母筛选">
-        <b>全部</b><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>J</span><span>K</span><span>L</span><span>M</span><span>N</span><span>O</span><span>P</span><span>Q</span><span>R</span><span>S</span><span>T</span><span>W</span><span>X</span><span>Y</span><span>Z</span>
-      </div>
-      <label class="ga-search">
-        <input type="text" placeholder="请输入游戏名称" aria-label="请输入游戏名称" />
-        <span aria-hidden="true">⌕</span>
-      </label>
-    </div>
-
-    <div class="games-grid">
-      <a class="game-card" href="#" data-toast="冒险岛怀旧服（原型演示）"><span class="gicon g1">冒险<br />岛</span><b>冒险岛怀旧服</b><em>热门</em></a>
-      <a class="game-card" href="#" data-toast="DNF（原型演示）"><span class="gicon g5">DNF</span><b>DNF</b><em>热门</em></a>
-      <a class="game-card" href="#" data-toast="魔兽世界无限（原型演示）"><span class="gicon g3">魔兽<br />无限</span><b>魔兽世界无限</b><em>热门</em></a>
-      <a class="game-card" href="#" data-toast="永恒之塔2（原型演示）"><span class="gicon g6">AION</span><b>永恒之塔2国际服</b></a>
-      <a class="game-card" href="#" data-toast="王者荣耀（原型演示）"><span class="gicon g1">王者</span><b>王者荣耀</b><em>热门</em></a>
-      <a class="game-card is-on" href="#" data-page="form"><span class="gicon g2">三角洲</span><b>三角洲行动</b><em>热门</em></a>
-      <a class="game-card" href="#" data-toast="魔兽世界时光服（原型演示）"><span class="gicon g3">时光</span><b>魔兽世界时光服</b><em>热门</em></a>
-      <a class="game-card" href="#" data-toast="命运方舟（原型演示）"><span class="gicon g4">方舟</span><b>命运方舟</b></a>
-      <a class="game-card" href="#" data-toast="和平精英（原型演示）"><span class="gicon g5">和平</span><b>和平精英</b></a>
-      <a class="game-card" href="#" data-toast="穿越火线（原型演示）"><span class="gicon g3">CF</span><b>穿越火线</b></a>
-      <a class="game-card" href="#" data-toast="原神（原型演示）"><span class="gicon g4">原神</span><b>原神</b></a>
-      <a class="game-card" href="#" data-toast="英雄联盟（原型演示）"><span class="gicon g6">LOL</span><b>英雄联盟</b></a>
-    </div>
-
-    <div class="games-foot">
-      <button type="button" class="btn ghost" data-page="home">返回首页</button>
     </div>
   </div>
 </div>
@@ -287,7 +350,6 @@
           </div>
         </div>
         <div class="head-side">
-          <button type="button" class="btn ghost sm" id="saveDraft">保存草稿</button>
           <button type="button" class="back-btn" id="backBtn">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>返回
           </button>
@@ -435,7 +497,7 @@
       <h3><span class="no">02</span>布局方案</h3>
       <ul>
         <li><b>方案 A · 分区填写（默认）</b>：左侧目录（含填写进度）+ 中间分区卡片；适合首次发布与低频卖家，错误更好定位。</li>
-        <li>当前分区顺序：截图方式 → 垂直属性 → 交易信息 → 账号信息 → 卖家信息；<b>分区顺序由后台配置</b>（按分区 key 排列，目录与平铺视图同步生效）。</li>
+        <li>当前分区顺序：发布方式（含上传截图）→ 垂直属性 → 交易信息 → 账号信息 → 卖家信息；<b>分区顺序由后台配置</b>（按分区 key 排列，目录与平铺视图同步生效）。</li>
         <li><b>方案 B · 全部平铺</b>：单列平铺 + 左侧步骤锚点，填写路径最短；适合连续发布的熟练商户。</li>
         <li><b>方案 C · 顶部目录</b>：分区目录横向排列并吸附在游戏信息下方，表单全宽单列展示；兼顾分区定位与更宽的填写区域，适合中低频卖家与宽屏场景。</li>
         <li>右上角「原型控制台」可随时切换两种方案；顶部导航沿用 7881 现有站点样式。</li>
@@ -449,7 +511,7 @@
         <li><b>类目标签</b>：游戏名称右侧的浅红标签，仅展示当前类目名（如「账号」，也可为金币、装备等，随所属类目配置），不带「发布」等字样。</li>
         <li>「区服信息」由<b>区服 / 运营商</b>以「/」拼接（如：全区 / 全服 / 苹果QQ）；运营商值可能为苹果QQ、苹果微信、安卓QQ、安卓微信、Bilibili、盛大游戏等。</li>
         <li>后台可分别隐藏区服或运营商：隐藏单项只保留另一项，全部隐藏时整行不渲染。</li>
-        <li>右上为「保存草稿」（原型仅提示）与「返回」（返回上一页，无历史时提示已在第一页）。</li>
+        <li>右上为「返回」（返回上一页，无历史时提示已在第一页）。</li>
         <li>发布提示为独立卡片，不参与吸顶；可展开查看完整规则。</li>
       </ul>
     </section>
@@ -515,7 +577,8 @@
     <section class="doc-sec">
       <h3><span class="no">09</span>分区模块与字段规则</h3>
       <ul>
-        <li><b>截图方式</b>：自主截图（仅支持 JPG、JPEG、PNG，单张不超过 10M，最多 100 张、至少 1 张，可逐张删除）或平台截图（验号自动截取，无需上传），二者选其一，默认自主截图。</li>
+        <li><b>发布方式</b>：表单最前新增必选分区，用户在表单内单选本次发布方式；选项由该游戏后台勾选配置，最少 1 个、通常不超过 3 个（极小概率超过 3 个），按配置顺序展示。可选值：普通发布、极速发布、扫码发布、营地ID发布、WeGame扫码发布。</li>
+        <li><b>上传截图</b>：位于发布方式下方，仅保留上传（JPG、JPEG、PNG，单张不超过 10M，最多 100 张，可逐张删除）；选择极速发布 / 营地ID发布时平台验号自动补充截图，上传改为选填。</li>
         <li><b>垂直属性</b>：数字类（总资产、流动资产、哈夫币等，单位万 / W）；等级类选项卡（仓库、训练中心、靶场、安全箱、潜水中心、指挥中心、收藏室、洗消室，未解锁可选「未解锁」）；单选（账号来源）；多选（安全箱皮肤、近战武器、干员皮肤、典藏外观）。字段展示顺序由后台配置。</li>
         <li>垂直属性必填项：总资产、哈夫币、仓库等级、训练中心等级、靶场等级、安全箱、近战武器、干员皮肤；其余选填，不阻塞提交。</li>
         <li><b>字段联动（后台配置）</b>：「购入凭证」「购入渠道」默认隐藏，仅当「账号来源」选择「二手购入」时展示；「交易平台名称」再依赖「购入渠道」选择「交易平台」时展示，形成 A→B→C 多级联动。后台按「来源字段 = 指定选项」逐级配置展示条件，条件不满足时字段连同其校验一并隐藏，上级切换后下级已填内容逐级清空。</li>
@@ -538,12 +601,12 @@
     </section>
 
     <section class="doc-sec">
-      <h3><span class="no">11</span>截图方式</h3>
+      <h3><span class="no">11</span>上传截图（发布方式内）</h3>
       <ul>
-        <li>自主截图 / 平台截图二选一，默认自主截图；两套方案共用。</li>
-        <li><b>自主截图</b>：自行上传，仅支持 JPG、JPEG、PNG，单张不超过 10M，最多 100 张，可逐张删除；至少 1 张，否则提交校验失败；上传后 toast 提示数量。</li>
-        <li><b>平台截图</b>：验号时由平台自动截取特勤处、总资产、仓库、干员与皮肤、近战武器等关键页面，卖家无需上传。</li>
-        <li>提示：清晰的资产与特勤处截图可获得更高曝光。</li>
+        <li>截图方式与发布方式合并：截图入口收在「发布方式」分区下方，字段名改为「上传截图」，仅保留上传截图，平台截图不再作为可选项。</li>
+        <li><b>平台截图改为隐藏交互</b>：选择「极速发布」「营地ID发布」时，平台验号自动补充特勤处、总资产、仓库、干员与皮肤、近战武器等关键页面截图，无需卖家手动上传。</li>
+        <li><b>上传截图是否必填由后台配置</b>（当前原型配置为必填）：必填时需至少 1 张；选择极速发布 / 营地ID发布时平台验号自动补充截图，上传转为选填。</li>
+        <li>发布方式字段下提示：选择极速发布 / 营地ID发布，平台验号时将自动补充截图，无需手动上传。</li>
       </ul>
     </section>
 
@@ -572,7 +635,7 @@
     <section class="doc-sec">
       <h3><span class="no">14</span>原型交互</h3>
       <ul>
-        <li>「原型控制台」：切换布局方案、模拟隐藏区服 / 运营商、模拟发布提示与字段提示语未配置、演示必填校验、查看方案对比。</li>
+        <li>「原型控制台」：切换布局方案、模拟发布方式配置（默认 3 个 / 全部 5 种）、模拟隐藏区服 / 运营商、模拟发布提示与字段提示语未配置、演示必填校验、查看方案对比。</li>
         <li>「需求说明」即本面板，随时可查看；两块面板互斥展开。</li>
       </ul>
     </section>
@@ -600,13 +663,14 @@
       <h3><span class="no">16</span>发布后流程：营地ID查询与小算授权</h3>
       <ul>
         <li><b>触发时机</b>：点击「确认发布」且表单校验通过后进入发布后流程；校验未通过时先按第 13 节提示修正，不发起查询或授权。</li>
-        <li><b>营地ID查询</b>：后台配置该游戏采用营地ID发布方式时，账号信息区展示必填的「营地ID」字段；提交后使用该 ID 查询账号下的角色，弹窗「我的角色」列出角色名、区服与等级，默认选中第一个，切换后点「确定」即用该角色发布。</li>
+        <li><b>发布方式</b>：表单首个分区必选，按所选方式走不同流程——普通发布直接提交审核；极速发布授权验号后提交；扫码发布扫码授权验号；营地ID发布先查询角色；WeGame扫码发布走 WeGame 扫码授权。切换发布方式后，营地ID字段是否展示与后续流程同步变化。</li>
+        <li><b>营地ID查询</b>：选择「营地ID发布」时，账号信息区展示必填的「营地ID」字段；提交后使用该 ID 查询账号下的角色，弹窗「我的角色」列出角色名、区服与等级，默认选中第一个，切换后点「确定」即用该角色发布。</li>
         <li><b>查询失败</b>：未查到角色或因其他原因查询失败时，与查询成功保持一致，同样以「我的角色」浮层反馈——浮层内展示失败原因与当前营地ID，提供「修改营地ID」直接回到表单对应字段（自动展开分区并聚焦），不进入后续流程；成功浮层里的「换个号试试」也是同一路径。</li>
         <li><b>授权小算</b>：部分游戏无需营地ID查询，但需授权小算（合作方）使用表单内填写的账密登录游戏，完成截图与垂直属性 OCR，并把结果回填到前台隐藏的字段；字段是否隐藏、由小算还是营地ID查询回填，均由后台配置控制。</li>
         <li><b>暂不授权</b>：授权浮层内选择「暂不授权」，商品直接进入「待审核列表」，页面返回首页并 toast 提示「发布成功，商品已在待审核列表，随时可前往授权」；列表项保留授权入口，补授权后自动进入「审核中」。</li>
         <li><b>审核与通知</b>：确认角色或完成授权并提交后，商品进入「审核中」列表；审核通过后正式上架，并通过平台消息、短信、电话等方式通知卖家。</li>
         <li><b>授权失败</b>：小算授权失败时，商品从「审核中」移入「审核失败列表」，列表项展示失败原因与「重新授权」按钮；点击后打开浮层展示所售账号信息，可直接修改游戏账号、密码与营地ID，确认后重新授权并回到「审核中」，无需重填整张表单。</li>
-        <li><b>原型演示</b>：右下角原型控制台可切换发布方式（营地ID / 小算授权 / 直接提交），勾选「模拟查询失败」「模拟授权失败」查看错误与重新授权分支；「待审核列表」可查看列表内授权入口。</li>
+        <li><b>原型演示</b>：发布方式在表单首个分区内切换，勾选「模拟查询失败」「模拟授权失败」可查看错误与重新授权分支；「待审核列表」可查看列表内授权入口。</li>
       </ul>
     </section>
 
@@ -647,11 +711,11 @@
     </div>
     <div class="dock-row">
       <span class="dock-label">发布方式</span>
-      <div class="scheme-switch" role="tablist" aria-label="发布方式">
-        <button type="button" class="scheme-btn is-active" data-pubmode="campId" role="tab" aria-selected="true">营地ID</button>
-        <button type="button" class="scheme-btn" data-pubmode="xiaosuan" role="tab" aria-selected="false">小算授权</button>
-        <button type="button" class="scheme-btn" data-pubmode="direct" role="tab" aria-selected="false">直接提交</button>
-      </div>
+      <label class="dock-check">
+        <input type="checkbox" id="allWays" />
+        <span>展示全部 5 种</span>
+      </label>
+      <span class="dock-hint">默认按游戏配置展示 3 个；勾选后展示全部发布方式，验证极端配置</span>
     </div>
     <div class="dock-row">
       <span class="dock-label">查询结果</span>
@@ -771,7 +835,7 @@
       <button type="button" class="modal-x" id="aidClose" aria-label="关闭">×</button>
     </div>
     <div class="modal-body aid-body">
-      <p class="modal-lead">发布前需授权小算（合作方）使用表单内填写的账号密码登录游戏，自动完成截图与垂直属性识别，结果回填到表单隐藏字段。</p>
+      <p class="modal-lead" id="aidLead">发布前需授权小算（合作方）使用表单内填写的账号密码登录游戏，自动完成截图与垂直属性识别，结果回填到表单隐藏字段。</p>
       <ul class="aid-list">
         <li>登录游戏并截取关键页面（特勤处、总资产、仓库等）</li>
         <li>OCR 识别垂直属性，回填至前台隐藏的字段</li>
@@ -936,7 +1000,7 @@
   </div>
 </div>
 
-<script src="mock.js?v=20261218d"></script>
-<script src="app.js?v=20261218d"></script>
+<script src="mock.js?v=20261221q"></script>
+<script src="app.js?v=20261221q"></script>
 </body>
 </html>

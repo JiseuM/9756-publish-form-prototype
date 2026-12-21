@@ -7,8 +7,16 @@ const GAME = {
   operator: '苹果QQ',
   showRegion: true,
   showOperator: true,
-  cover: 'linear-gradient(135deg, #1d2a3a 0%, #2f4358 45%, #6b4a2f 100%)'
+  cover: 'linear-gradient(135deg, #1d2a3a 0%, #2f4358 45%, #6b4a2f 100%)',
+  /* 后台配置：该游戏开放的发布方式（最少 1 个、通常不超过 3 个，按配置顺序展示） */
+  publishWays: ['普通发布', '极速发布', '营地ID发布']
 };
+
+/* 全部发布方式（后台按游戏勾选，1–3 个；极小概率超过 3 个） */
+const PUBLISH_WAYS = ['普通发布', '极速发布', '扫码发布', '营地ID发布', 'WeGame扫码发布'];
+
+/* 当前游戏的默认发布方式配置（原型控制台可切到全部 5 种做极端演示） */
+const DEFAULT_PUBLISH_WAYS = GAME.publishWays.slice();
 
 const LEVELS = {
   3: ['1级', '2级', '3级'],
@@ -18,6 +26,12 @@ const LEVELS = {
 };
 
 const FIELDS = {
+  /* ---------- 发布方式 ---------- */
+  publishWay: {
+    id: 'publishWay', label: '发布方式', type: 'tabs', required: true,
+    options: GAME.publishWays,
+    hint: '选择「极速发布」「营地ID发布」时，平台验号将自动补充截图，无需您手动上传；可选项由该游戏后台配置，不同方式影响验号与上架流程'
+  },
   /* ---------- 垂直属性 ---------- */
   sellerTitle: {
     id: 'sellerTitle', label: '卖家说', type: 'title', maxlength: 200,
@@ -156,7 +170,7 @@ const VERTICAL_ORDER = [
 ];
 
 /* 后台配置：分区模块展示顺序（按分区 key 排列，可调整顺序） */
-const SECTION_ORDER = ['media', 'vertical', 'trade', 'account', 'seller'];
+const SECTION_ORDER = ['publish', 'vertical', 'trade', 'account', 'seller'];
 
 /* 后台配置：发布后的验号方式
    campId   营地ID查询角色 → 确认后发布
@@ -178,13 +192,16 @@ const CAMP_ROLES = [
   { name: '摸金校尉', server: '安卓QQ区', level: '行动等级 18', lv: 'Lv.18' }
 ];
 
+/* 后台配置：上传截图是否必填（选择平台自动截图的发布方式时始终选填） */
+const MEDIA_UPLOAD_REQUIRED = true;
+
 const GROUPS = [
   {
-    key: 'media',
-    name: '截图方式',
-    short: '截图方式',
-    desc: '选择商品截图的提供方式：自主上传或平台验号自动截图，二者选其一。',
-    fields: []
+    key: 'publish',
+    name: '发布方式',
+    short: '发布方式',
+    desc: '选择本次商品的发布方式，选定后按该方式走验号与上架流程；可选项由该游戏后台配置。',
+    fields: [FIELDS.publishWay]
   },
   {
     key: 'vertical',
@@ -227,6 +244,7 @@ GROUPS.forEach(function (g) {
 /* 演示初始值：保留少量必填为空，便于查看校验效果 */
 const DEMO_VALUES = {
   sellerTitle: '全皮肤，可改密，秒换绑',
+  publishWay: '营地ID发布',
   totalAssets: '680',
   liquidAssets: '120',
   hafCoin: '320',
@@ -251,7 +269,6 @@ const DEMO_VALUES = {
     operatorSkin: { '红狼-蚀金玫瑰': '典藏版' },
     melee: { '怜悯': '崭新' }
   },
-  mediaSource: 'self',
   price: '1280',
   phone: '17851102901',
   qq: '231213',

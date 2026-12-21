@@ -191,7 +191,7 @@ h1 { font-size: 18px; line-height: 1.3; display: flex; align-items: center; gap:
 /* ---------- 原型控制台（仅演示浮层，正式页面不展示） ---------- */
 .dock {
   position: fixed; right: 24px; bottom: 104px; z-index: 55;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 8px;
 }
 .dock-tab {
   display: inline-flex; align-items: center; gap: 7px;
@@ -382,23 +382,10 @@ h1 { font-size: 18px; line-height: 1.3; display: flex; align-items: center; gap:
 .section-head p { font-size: 12.5px; color: var(--ink-3); margin-top: 4px; }
 .section-body { padding: 6px 20px 14px; }
 
-/* 素材卡 */
-.media-row { padding: 6px 0 2px; }
-.flat-card .media-row { padding: 10px 0 2px; }
-.media-source-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.media-source .tab { padding: 5px 14px; min-height: 34px; font-size: 12.5px; }
-.source-note { font-size: 11.5px; color: var(--ink-4); }
-.platform-shot { border: 1px dashed #ffd3c6; background: #fff8f5; border-radius: 10px; padding: 14px 16px; }
-.platform-shot-head { display: flex; align-items: center; gap: 8px; }
-.ps-badge { font-size: 11px; color: #fff; background: var(--brand); border-radius: 4px; padding: 1px 7px; }
-.platform-shot-head b { font-size: 13.5px; color: var(--ink); }
-.platform-shot p { font-size: 12.5px; color: var(--ink-2); margin-top: 6px; }
-.ps-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.ps-chips span {
-  font-size: 11.5px; color: var(--ink-2); background: #fff;
-  border: 1px solid #ffd9cb; border-radius: 999px; padding: 2px 10px;
-}
-.ps-tip { color: var(--ink-4) !important; }
+/* 素材卡：发布方式下方的上传截图（与字段左对齐同栏） */
+.media-row { margin-top: 2px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.flat-card .media-row { padding-top: 14px; }
+.media-row .field-hint { margin: 8px 0 0; }
 .media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .media-item {
   position: relative; border-radius: 10px; overflow: hidden;
@@ -428,8 +415,6 @@ h1 { font-size: 18px; line-height: 1.3; display: flex; align-items: center; gap:
 }
 .media-add:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
 .media-add .plus { font-size: 22px; line-height: 1; font-weight: 300; }
-.media-note { font-size: 12px; color: var(--ink-3); margin-top: 8px; }
-.media-note b { color: var(--brand); }
 .media-error { display: none; margin-top: 8px; }
 .media-error.show { display: flex; }
 
@@ -662,8 +647,6 @@ h1 { font-size: 18px; line-height: 1.3; display: flex; align-items: center; gap:
   grid-template-columns: 168px minmax(0, 1fr);
   gap: 16px;
   align-items: start;
-  max-width: 1100px;
-  margin: 0 auto;
 }
 .flat-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 22px 14px; scroll-margin-top: 122px; }
 .flat-group-head {
@@ -1130,63 +1113,219 @@ h1 { font-size: 18px; line-height: 1.3; display: flex; align-items: center; gap:
   font-size: 12.5px; font-weight: 700; letter-spacing: 1px;
 }
 
-/* ---------- 游戏选择 ---------- */
-.games-wrap { max-width: 1240px; margin: 0 auto; padding: 4px 24px 42px; }
-.games-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 0 12px; }
-.gt-divider { width: 1px; height: 30px; background: #e1e5ec; }
-.gt-title { font-size: 16px; color: #2a2f3a; }
-.gt-warn { flex: 1 1 520px; margin: 0; font-size: 12px; line-height: 1.7; color: #e5402f; }
-.gt-warn em { font-style: normal; text-decoration: underline; }
-.games-history { background: #fff; border-radius: 12px; padding: 12px 16px 14px; }
-.gh-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #98a1b0; }
-.gh-head b { font-size: 13px; color: #2a2f3a; }
-.gh-more { margin-left: auto; border: 0; background: none; font-size: 12px; color: #8a94a6; cursor: pointer; }
-.gh-list { display: flex; gap: 12px; margin-top: 10px; overflow-x: auto; padding-bottom: 2px; }
-.gh-item {
-  position: relative; flex: 0 0 96px; padding: 10px 8px 8px;
-  background: #fff7f3; border: 1px solid #ffe2d6; border-radius: 10px;
-  text-align: center; text-decoration: none;
+/* ---------- 游戏选择（我要卖 · 对齐线上） ---------- */
+.games-view { background: #eef2f6; }
+
+/* 页头：logo + 发布商品 + 防骗跑马灯 */
+.sell-head { background: #fff; }
+.sell-head-inner {
+  max-width: 1240px; margin: 0 auto; padding: 12px 24px 4px;
+  display: flex; align-items: flex-start; gap: 18px;
 }
-.gh-item .gicon { width: 44px; height: 44px; margin: 0 auto 6px; }
-.gh-item b {
-  display: block; font-size: 12px; color: #2a2f3a; font-weight: 600;
+.sell-head .home-logo { margin-top: 4px; padding-bottom: 14px; }
+.sell-head .home-logo b {
+  background: none; color: #ff4d1a; font-size: 30px; letter-spacing: -1.5px;
+}
+.sell-head .home-logo i { background: none; color: #ff4d1a; font-size: 16px; }
+.sell-head .home-logo small { color: #ff8a63; letter-spacing: 2px; font-size: 10px; }
+.gt-divider { width: 1px; height: 34px; background: #e4e7ec; margin-top: 4px; }
+.gt-title { margin-top: 10px; font-size: 17px; font-weight: 700; color: #222; white-space: nowrap; }
+.sell-marquee { flex: 1; min-width: 0; overflow: hidden; margin-top: 10px; }
+.sell-marquee-track {
+  display: inline-flex; margin: 0; white-space: nowrap; font-size: 12.5px; color: #f5222d;
+  animation: sell-roll 38s linear infinite;
+}
+.sell-marquee-track span { padding-right: 80px; }
+.sell-marquee:hover .sell-marquee-track { animation-play-state: paused; }
+@keyframes sell-roll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* 页面底色（线上为山景底图，此处用同色系浅灰蓝渐变） */
+.sell-canvas {
+  padding: 18px 0 30px;
+  background:
+    radial-gradient(720px 240px at 14% 0%, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 72%),
+    radial-gradient(620px 200px at 86% 6%, rgba(255, 255, 255, .65), rgba(255, 255, 255, 0) 72%),
+    linear-gradient(180deg, #dbe5ee 0%, #e9eff5 44%, #f1f4f7 100%);
+}
+.games-wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+.sell-card {
+  background: #fff; border-radius: 8px; padding: 24px 30px 26px;
+  box-shadow: 0 8px 26px rgba(24, 39, 75, .12);
+}
+
+/* 历史发布记录（默认收起） */
+.hist-bar { border: 1px solid #e8ebef; border-radius: 4px; padding: 0 16px; }
+.hist-toggle {
+  width: 100%; height: 38px; display: flex; align-items: center;
+  border: 0; background: none; cursor: pointer; text-align: left;
+  font-size: 12px; color: #98a1b0;
+}
+.hist-toggle b { font-size: 12.5px; font-weight: 600; color: #333; }
+.hist-toggle em { margin-left: auto; font-style: normal; font-size: 12px; color: #8a94a6; }
+.hist-toggle:hover em { color: var(--brand); }
+.hist-bar.is-open .hist-toggle { border-bottom: 1px dashed #e7eaef; }
+.hist-list {
+  list-style: decimal; margin: 0; padding: 12px 0 14px 24px;
+}
+.hist-list li { padding: 4px 0; font-size: 12.5px; line-height: 20px; color: #4a5364; }
+.hist-list li::marker { color: #98a1b0; font-size: 12px; }
+.hist-item {
+  padding: 0; border: 0; background: none; cursor: pointer;
+  font-size: 12.5px; line-height: 20px; color: #4a5364; text-align: left;
+}
+.hist-item:hover { color: var(--brand); }
+.hist-item .sep { margin: 0 5px; color: #b3bbc8; }
+
+/* 猜你喜欢 */
+.guess {
+  position: relative; margin-top: 14px; padding: 38px 0 14px;
+  border-radius: 8px;
+  background: linear-gradient(100deg, #fff1ea 0%, #fff8f4 52%, #fff 100%);
+}
+.guess-ribbon {
+  position: absolute; top: 0; left: 0; padding: 4px 12px;
+  font-size: 11.5px; font-weight: 700; color: #fff;
+  background: linear-gradient(90deg, #ff8a3d, #ff4d2a);
+  border-radius: 8px 0 10px 0;
+}
+.guess-row {
+  display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px;
+}
+/* 猜你喜欢：固定一行展示，最多 10 个 */
+.guess-item:nth-child(n + 11) { display: none; }
+.guess-item { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; min-width: 0; }
+.guess-item .gicon { position: relative; width: 52px; height: 52px; border-radius: 10px; font-size: 11px; overflow: visible; }
+.guess-item b {
+  max-width: 100%; font-size: 12px; font-weight: 400; color: #333;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.gh-item i {
-  position: absolute; top: -6px; right: 6px; padding: 1px 6px; border-radius: 999px;
-  background: #ff4d2a; color: #fff; font-style: normal; font-size: 10px;
+.guess-item:hover b { color: var(--brand); }
+.gi-badge, .gc-badge {
+  position: absolute; top: -6px; left: -8px; padding: 0 4px;
+  font-style: normal; font-size: 9px; line-height: 14px; font-weight: 700;
+  color: #fff; background: #ff3b30; border-radius: 2px;
+  transform: rotate(-14deg);
 }
-.gh-item.is-on { border-color: #ff4d2a; box-shadow: 0 4px 12px rgba(255, 77, 42, .18); }
-.games-tabs {
-  display: flex; align-items: center; gap: 26px; height: 44px; margin-top: 14px;
-  padding: 0 18px; background: #fff; border-radius: 10px;
-}
-.games-tabs a { font-size: 13px; color: #4a5364; text-decoration: none; }
+
+/* 分类 TAB */
+.games-tabs { display: flex; align-items: center; gap: 18px; height: 52px; margin-top: 6px; }
+.games-tabs a { position: relative; font-size: 14.5px; color: #333; text-decoration: none; line-height: 52px; }
 .games-tabs a.is-on { color: #ff4d2a; font-weight: 700; }
-.gt-help { margin-left: auto; font-size: 12px; color: #ff4d2a; }
+.games-tabs a.is-on::after {
+  content: ''; position: absolute; left: 50%; bottom: 10px;
+  width: 26px; height: 2px; border-radius: 2px;
+  background: #ff4d2a; transform: translateX(-50%);
+}
+.gt-sep { font-style: normal; font-size: 12px; color: #d5d9e0; }
+.gt-help { margin-left: auto; font-size: 12px; }
+.gt-help a { color: #ff6a3d; text-decoration: none; }
+.gt-help a:hover { text-decoration: underline; }
+
+/* 热门 / 字母 / 搜索 */
 .games-filter {
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  margin-top: 10px; padding: 8px 14px; background: #fff; border-radius: 10px;
+  display: flex; align-items: center; gap: 14px;
+  height: 40px; padding: 0 14px; border-radius: 8px; background: #f5f6f8;
 }
-.ga-alpha { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; font-size: 12px; color: #6b7484; }
-.ga-alpha b { color: #ff4d2a; }
+.ga-alpha { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; font-size: 12px; color: #7b8494; }
+.ga-alpha b { padding: 2px 10px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+.ga-alpha b.is-on { color: #fff; background: linear-gradient(90deg, #ff8a3d, #ff4d2a); }
+.ga-alpha span { cursor: pointer; }
+.ga-alpha span:hover, .ga-alpha span.is-on { color: #ff4d2a; }
+.ga-alpha span.is-on { font-weight: 700; }
 .ga-search {
-  margin-left: auto; display: flex; align-items: center; gap: 4px;
-  height: 30px; padding: 0 10px; border: 1px solid #e3e6ec; border-radius: 999px;
+  margin-left: auto; display: flex; flex-direction: row-reverse; align-items: center; gap: 6px;
+  width: 252px; height: 30px; padding: 0 10px; background: #fff; border-radius: 999px;
 }
-.ga-search input { border: 0; outline: none; width: 140px; font-size: 12px; }
-.ga-search span { color: #98a1b0; }
-.games-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; margin-top: 12px; }
+.ga-search input { flex: 1; min-width: 0; border: 0; outline: none; font-size: 12px; background: none; }
+.ga-search span { color: #b0b7c3; font-size: 13px; }
+
+/* 游戏宫格 */
+.games-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 18px 8px; margin-top: 16px; }
 .game-card {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: 14px 8px 10px; background: #fff; border-radius: 12px;
-  text-align: center; text-decoration: none; transition: transform .16s, box-shadow .16s;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  padding: 2px; text-decoration: none; min-width: 0;
 }
-.game-card:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(31, 42, 59, .08); }
-.game-card .gicon { width: 56px; height: 56px; border-radius: 12px; }
-.game-card b { font-size: 12px; font-weight: 600; color: #2a2f3a; }
-.game-card em { position: absolute; top: 7px; right: 7px; font-style: normal; font-size: 10px; color: #ff4d2a; }
-.game-card.is-on { outline: 2px solid #ff4d2a; outline-offset: -2px; }
+.game-card .gicon {
+  position: relative; width: 62px; height: 62px; border-radius: 12px;
+  font-size: 12px; overflow: visible; transition: transform .16s, box-shadow .16s;
+}
+.game-card:hover .gicon { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(24, 39, 75, .16); }
+.game-card b {
+  max-width: 100%; font-size: 12px; font-weight: 400; color: #333;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.game-card:hover b { color: #ff4d2a; }
+.game-card.is-on .gicon { box-shadow: 0 0 0 2px #ff4d2a; }
+.games-empty { margin: 22px 0 6px; text-align: center; font-size: 12.5px; color: var(--ink-3); }
+
+/* 选中游戏后的四级联动（游戏 / 区服 / 商品类型 / 运营商） */
+.cascade {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
+  margin-top: 14px; padding: 14px 16px 16px; border-radius: 8px;
+  background: linear-gradient(100deg, #fdeee7 0%, #fdf6f2 46%, #fdf6f2 100%);
+}
+.cp-col { display: flex; flex-direction: column; min-width: 0; }
+.cp-head { display: flex; align-items: center; height: 22px; font-size: 12.5px; color: #9aa2ae; }
+.cp-head b { font-size: 13px; font-weight: 700; color: #ff5a1f; }
+.cp-search {
+  display: flex; align-items: center; gap: 6px;
+  height: 30px; margin-top: 8px; padding: 0 10px;
+  background: #fff; border-radius: 4px;
+}
+.cp-search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 12px; color: #333; }
+.cp-search span { color: #b0b7c3; font-size: 13px; }
+.cp-list {
+  list-style: none; margin: 6px 0 0; padding: 4px 0;
+  height: 262px; overflow-y: auto; background: #fff; border-radius: 4px;
+}
+.cp-item {
+  padding: 7px 12px; font-size: 12.5px; color: #333; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cp-item:hover { background: #fff7f3; color: #ff4d2a; }
+.cp-item.is-on { background: #fff3ea; color: #ff4d2a; font-weight: 600; }
+.cp-tip {
+  display: flex; gap: 6px; margin: 8px 0 0; padding: 8px 10px;
+  border: 1px solid #ffd9c7; border-radius: 4px; background: #fff;
+  font-size: 11.5px; line-height: 1.65; color: #ff6a3d;
+}
+.cp-tip[hidden] { display: none; }
+.cp-tip i {
+  flex: 0 0 auto; width: 14px; height: 14px; margin-top: 2px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: #ff3b30; color: #fff; font-style: normal; font-size: 10px; font-weight: 700;
+}
+
+/* 底部：下一步 / 批量发布 */
+.pick-foot {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  gap: 10px; margin-top: 26px; min-height: 74px;
+}
+.pick-next {
+  width: 320px; height: 44px; border: 0; border-radius: 4px;
+  background: #e0e0e0; color: #fff; font-size: 15px; letter-spacing: .5px;
+  cursor: not-allowed;
+}
+.pick-foot.is-ready .pick-next {
+  background: linear-gradient(90deg, #ff8a3d, #ff4d2a);
+  cursor: pointer; box-shadow: 0 6px 16px rgba(255, 77, 42, .28);
+}
+.pick-foot.is-ready .pick-next:hover { filter: brightness(1.04); }
+.pick-batch { font-size: 12px; color: #ff6a3d; text-decoration: none; }
+.pick-batch:hover { text-decoration: underline; }
+.pick-foot.is-ready .pick-batch {
+  position: absolute; right: 0; bottom: 10px;
+  padding: 6px 12px; border: 1px solid #e0e0e0; border-radius: 4px;
+  background: #fff; color: #666;
+}
+.pick-foot.is-ready .pick-batch:hover { border-color: var(--brand-line); color: var(--brand); text-decoration: none; }
+
+/* 用 hidden 控制显隐时，避免被 grid/flex 覆盖 */
+.games-grid[hidden], .games-filter[hidden], .cascade[hidden], .hist-list[hidden], .pick-foot[hidden] { display: none; }
+
 .gicon {
   display: inline-flex; align-items: center; justify-content: center;
   border-radius: 10px; color: #fff; font-size: 11px; font-weight: 700;
@@ -1198,7 +1337,6 @@ h1 { font-size: 18px; line-height: 1.3; display: flex; align-items: center; gap:
 .g4 { background: linear-gradient(135deg, #64c8f0, #2a6fb8); }
 .g5 { background: linear-gradient(135deg, #d0a15c, #7a4f1f); }
 .g6 { background: linear-gradient(135deg, #6fd3c0, #1f7f74); }
-.games-foot { margin-top: 22px; text-align: center; }
 
 /* ---------- 商品管理列表 ---------- */
 .manage-wrap {
@@ -1273,13 +1411,17 @@ h1 { font-size: 18px; line-height: 1.3; display: flex; align-items: center; gap:
 @media (max-width: 1080px) {
   .home-grid { grid-template-columns: 1fr; }
   .home-side { display: grid; grid-template-columns: 1fr 1fr; }
-  .games-grid { grid-template-columns: repeat(4, 1fr); }
 }
 @media (max-width: 760px) {
   .home-search { flex-direction: column; align-items: flex-start; }
   .home-banners { grid-template-columns: 1fr; }
   .home-side { grid-template-columns: 1fr; }
-  .games-grid { grid-template-columns: repeat(3, 1fr); }
+  .sell-head-inner { flex-wrap: wrap; gap: 10px; }
+  .sell-marquee { flex: 1 0 100%; margin-top: 0; }
+  .sell-card { padding: 16px; }
+  .games-filter { height: auto; padding: 8px 12px; flex-wrap: wrap; }
+  .ga-search { margin-left: 0; width: 100%; }
+  .pick-next { width: 100%; max-width: 320px; }
   .manage-wrap { grid-template-columns: 1fr; }
   .m-side, .home-sell-fab { display: none; }
   .m-item-head { flex-wrap: wrap; gap: 8px 14px; }

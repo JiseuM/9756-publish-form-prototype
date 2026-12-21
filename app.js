@@ -244,8 +244,13 @@ function isFilled(f) {
   return String(v == null ? '' : v).trim() !== '';
 }
 
+/* 极速发布 / 营地ID发布：平台验号时自动补充截图 */
+function autoShot() {
+  return PUBLISH_FLOW.mode === 'xiaosuan' || PUBLISH_FLOW.mode === 'campId';
+}
+
 function mediaDone() {
-  return state.values.mediaSource === 'platform' || state.media.length > 0;
+  return autoShot() || state.media.length > 0;
 }
 
 function toggleSection(card) {
@@ -378,10 +383,11 @@ function render() {
   bindScrollSpy();
 }
 
-/* ---------- 商品截图 ---------- */
+/* ---------- 上传截图（发布方式下方） ---------- */
 
 function mediaHtml() {
-  const platform = state.values.mediaSource === 'platform';
+  const auto = autoShot();
+  const required = (typeof MEDIA_UPLOAD_REQUIRED === 'undefined' ? true : MEDIA_UPLOAD_REQUIRED) && !auto;
   const items = state.media.map(function (m) {
     return '<div class="media-item">' +
       '<img src="' + m.src + '" alt="' + esc(m.name) + '" />' +
@@ -390,38 +396,31 @@ function mediaHtml() {
     '</div>';
   }).join('');
 
-  const sourceTabs = '<div class="media-source-row">' +
-    '<div class="tabs media-source" role="radiogroup" aria-label="截图方式">' +
-      '<button type="button" class="tab" role="radio" aria-checked="' + (!platform) + '" data-act="media-source" data-value="self">自主截图</button>' +
-      '<button type="button" class="tab" role="radio" aria-checked="' + platform + '" data-act="media-source" data-value="platform">平台截图</button>' +
-    '</div>' +
-    '<span class="source-note">' + (platform ? '验号时由平台自动截取，无需上传' : '支持 JPG、JPEG、PNG，单张不超过 10M') + '</span>' +
-  '</div>';
+  const hint = '支持 JPG、JPEG、PNG，单张不超过 10M，最多 100 张' +
+    (required
+      ? '；请优先上传【特勤处】【总资产】截图，<b>清晰的截图可获得更高曝光</b>'
+      : '；已选择「' + esc(state.values.publishWay || '') + '」，平台验号将自动补充特勤处、总资产等关键页面截图，无需您手动上传，可继续上传补充');
 
   const selfBody =
     '<div class="media-grid">' + items +
       '<button type="button" class="media-add" data-act="media-add">' +
         '<span class="plus">+</span><span>上传截图</span></button>' +
-    '</div>' +
-    '<p class="media-note">最多上传 100 张；请优先上传【特勤处】【总资产】截图，<b>清晰的资产与特勤处截图可获得更高曝光</b>。</p>';
-
-  const platformBody =
-    '<div class="platform-shot">' +
-      '<div class="platform-shot-head"><span class="ps-badge">平台截图</span><b>验号时自动截取关键页面</b></div>' +
-      '<p>平台在验号过程中自动截取账号实拍图，卖家无需上传，截图更可信、纠纷更少。</p>' +
-      '<div class="ps-chips">' +
-        '<span>特勤处</span><span>总资产</span><span>仓库</span><span>干员与皮肤</span><span>近战武器</span>' +
-      '</div>' +
-      '<p class="ps-tip">如需补充展示其他页面，可切换为「自主截图」上传。</p>' +
     '</div>';
 
   const mediaErr = state.errors.media;
-  const body =
-    sourceTabs +
-    (platform ? platformBody : selfBody) +
-    '<div class="media-error field-error' + (mediaErr ? ' show' : '') + '">' + esc(mediaErr || '请至少上传 1 张商品截图') + '</div>';
+  const errHtml = required
+    ? '<div class="media-error field-error' + (mediaErr ? ' show' : '') + '">' + esc(mediaErr || '请至少上传 1 张商品截图') + '</div>'
+    : '';
 
-  return '<div class="media-row">' + body + '</div>';
+  return '<div class="media-row" id="field-media">' +
+    '<div class="field-row">' +
+      '<div class="field-label">' + (required ? '<span class="req">*</span>' : '') + '上传截图</div>' +
+      '<div class="field-ctrl">' +
+        selfBody +
+        '<div class="field-hint">' + hint + '</div>' + errHtml +
+      '</div>' +
+    '</div>' +
+  '</div>';
 }
 
 /* ---------- 选项卡 ---------- */
@@ -777,8 +776,9 @@ function priceCalcBody() {
 
 function anchorListHtml() {
   return orderedGroups().map(function (g) {
-    if (g.key === 'media') {
-      return { key: g.key, name: g.name, count: (mediaDone() ? 1 : 0) + '/1', title: '截图方式（自主截图 / 平台截图）' };
+    if (g.key === 'publish') {
+      const filled = (isFilled(FIELDS.publishWay) ? 1 : 0) + (mediaDone() ? 1 : 0);
+      return { key: g.key, name: g.name, count: filled + '/2', title: '发布方式与上传截图，已填写 ' + filled + ' 项 / 共 2 项' };
     }
     const fs = visibleFields(g);
     const filled = fs.filter(isFilled).length;
@@ -793,10 +793,12 @@ function sectionsHtml() {
   return orderedGroups().map(function (g, i) {
     const fs = visibleFields(g);
     const filled = fs.filter(isFilled).length;
-    const isMedia = g.key === 'media';
-    const cnt = isMedia ? (mediaDone() ? 1 : 0) + '/1' : filled + '/' + fs.length;
-    const body = isMedia
-      ? mediaHtml()
+    const isPublish = g.key === 'publish';
+    const cnt = isPublish
+      ? ((isFilled(FIELDS.publishWay) ? 1 : 0) + (mediaDone() ? 1 : 0)) + '/2'
+      : filled + '/' + fs.length;
+    const body = isPublish
+      ? groupFieldsHtml(g) + mediaHtml()
       : groupFieldsHtml(g) + (g.key === 'seller' ? moreHtml(g) : '');
     return '<section class="section-card" data-anchor="' + g.key + '" id="section-' + g.key + '">' +
       '<div class="section-head">' +
@@ -844,8 +846,8 @@ function renderLayoutC() {
 
 function renderLayoutB() {
   const flatGroups = orderedGroups().map(function (g) {
-    const body = g.key === 'media'
-      ? mediaHtml()
+    const body = g.key === 'publish'
+      ? groupFieldsHtml(g) + mediaHtml()
       : groupFieldsHtml(g) + (g.key === 'seller' ? moreHtml(g) : '');
     return '<div class="flat-group-head" data-anchor="' + g.key + '" id="section-' + g.key + '">' +
         '<span class="bar"></span>' + g.name + '<span class="desc">' + g.desc + '</span>' +
@@ -923,7 +925,8 @@ function updateChrome() {
 
 function validate() {
   const errs = {};
-  if (!mediaDone()) errs.media = '请至少上传 1 张商品截图';
+  const mediaRequired = (typeof MEDIA_UPLOAD_REQUIRED === 'undefined' ? true : MEDIA_UPLOAD_REQUIRED) && !autoShot();
+  if (mediaRequired && !mediaDone()) errs.media = '请至少上传 1 张商品截图';
 
   requiredFields().forEach(function (f) {
     if (!isFilled(f)) errs[f.id] = errorText(f);
@@ -1002,7 +1005,23 @@ function validate() {
 
 /* ---------------- 提交与发布后流程 ---------------- */
 
-/* 发布方式（后台配置）：营地ID查询角色 / 小算授权验号 / 直接提交 */
+/* 发布方式 → 验号/提交流程（后台可配置）：direct 直接提交、campId 营地ID查询、xiaosuan 扫码/授权验号 */
+const PUBLISH_WAY_FLOW = {
+  '普通发布': 'direct',
+  '极速发布': 'xiaosuan',
+  '扫码发布': 'xiaosuan',
+  '营地ID发布': 'campId',
+  'WeGame扫码发布': 'xiaosuan'
+};
+
+/* 表单内选择的发布方式决定后续流程与营地ID字段是否展示 */
+function syncPublishFlow() {
+  const way = state.values.publishWay;
+  if (way && PUBLISH_WAY_FLOW[way] && typeof PUBLISH_FLOW !== 'undefined') {
+    PUBLISH_FLOW.mode = PUBLISH_WAY_FLOW[way];
+  }
+}
+
 function submit() {
   if (!validate()) return;
   if (state.listingDone) {
@@ -1064,6 +1083,22 @@ function renderRoleList() {
 }
 
 function openAidModal() {
+  const way = state.values.publishWay;
+  const title = $('#aidTitle');
+  const lead = $('#aidLead');
+  if (way === 'WeGame扫码发布') {
+    if (title) title.textContent = 'WeGame 扫码授权验号';
+    if (lead) lead.textContent = '发布前需使用 WeGame 扫码登录所售账号，平台自动完成截图与垂直属性识别，结果回填到表单隐藏字段。';
+  } else if (way === '扫码发布') {
+    if (title) title.textContent = '扫码登录验号';
+    if (lead) lead.textContent = '发布前需使用手机扫码登录所售账号，平台自动完成截图与垂直属性识别，结果回填到表单隐藏字段。';
+  } else if (way === '极速发布') {
+    if (title) title.textContent = '极速发布 · 授权验号';
+    if (lead) lead.textContent = '极速发布需授权平台使用表单内填写的账号密码登录游戏，自动完成截图与垂直属性识别，结果回填到表单隐藏字段。';
+  } else {
+    if (title) title.textContent = '授权小算完成验号';
+    if (lead) lead.textContent = '发布前需授权小算（合作方）使用表单内填写的账号密码登录游戏，自动完成截图与垂直属性识别，结果回填到表单隐藏字段。';
+  }
   $('#aidModal').hidden = false;
 }
 
@@ -1153,7 +1188,10 @@ function finishSubmit(stage) {
     (GAME.showOperator ? ' · ' + esc(GAME.operator) : '') + '</dd></div>');
   rows.push('<div><dt>类目</dt><dd>' + GAME.category + '</dd></div>');
   rows.push('<div><dt>售价</dt><dd>¥ ' + esc(state.values.price) + '</dd></div>');
-  rows.push('<div><dt>商品截图</dt><dd>' + (state.values.mediaSource === 'platform' ? '平台截图' : state.media.length + ' 张') + '</dd></div>');
+  rows.push('<div><dt>商品截图</dt><dd>' +
+    (autoShot()
+      ? '平台验号自动补充' + (state.media.length ? ' + 另传 ' + state.media.length + ' 张' : '')
+      : state.media.length + ' 张') + '</dd></div>');
   rows.push('<div><dt>交易时间</dt><dd>' + esc(resolvedTradeTime()) + '</dd></div>');
   rows.push('<div><dt>联系手机</dt><dd>' + esc(state.values.phone) + '</dd></div>');
   rows.push('<div><dt>当前状态</dt><dd class="dd-accent">审核中</dd></div>');
@@ -1295,9 +1333,249 @@ document.addEventListener('mouseout', function (e) {
   hideTabTip();
 });
 
+/* ---------------- 我要卖：选择游戏（对齐线上：历史记录 / 猜你喜欢 / TAB / 字母 / 宫格 / 四级联动） ---------------- */
+
+const gameFilter = { tab: 'all', alpha: 'all', q: '' };
+
+/* 四级联动：游戏 → 区服 → 商品类型 → 运营商 */
+const PICK_DATA = {
+  '三角洲行动': { regions: ['游戏官方'], types: ['账号', '哈夫币租售'], operators: ['QQ', '微信', 'steam国服'], tip: true },
+  '魔兽世界正式服': { regions: ['正式服'], types: ['账号', '金币', '代练'], operators: ['网易'] },
+  '魔兽世界时光服': { regions: ['时光服'], types: ['账号', '金币'], operators: ['网易'] },
+  '魔兽世界无限': { regions: ['亚服'], types: ['账号', '金币'], operators: ['网易'] },
+  '王者荣耀': { regions: ['安卓QQ区', '安卓微信区', 'iOS QQ区', 'iOS 微信区'], types: ['账号'], operators: ['QQ', '微信'] },
+  '英雄联盟': { regions: ['艾欧尼亚', '黑色玫瑰', '祖安', '诺克萨斯'], types: ['账号'], operators: ['QQ'] },
+  '穿越火线': { regions: ['南部战区', '北部战区', '东部战区'], types: ['账号', '武器'], operators: ['QQ'] },
+  '地下城与勇士': { regions: ['跨五', '跨六', '跨七'], types: ['账号', '游戏币'], operators: ['QQ'] },
+  '命运方舟': { regions: ['卢特兰', '阿克拉西亚'], types: ['账号', '游戏币'], operators: ['steam国服'] },
+  '和平精英': { regions: ['QQ区', '微信区'], types: ['账号'], operators: ['QQ', '微信'] },
+  '原神': { regions: ['天空岛', '世界树'], types: ['账号'], operators: ['米哈游'] },
+  '冒险岛怀旧服': { regions: ['蓝蜗牛', '祖母绿'], types: ['账号', '游戏币'], operators: ['盛趣'] },
+  '永恒之塔2国际服': { regions: ['国际服'], types: ['账号', '基纳'], operators: ['NCSoft'] },
+  '诛仙世界': { regions: ['剑指苍穹', '青云志'], types: ['账号', '游戏币'], operators: ['完美世界'] },
+  '逆水寒畅玩服': { regions: ['畅玩服'], types: ['账号', '游戏币'], operators: ['网易'] },
+  '无畏契约': { regions: ['国服'], types: ['账号'], operators: ['QQ', '微信'] },
+  '剑侠世界4:无限': { regions: ['剑侠一区'], types: ['账号'], operators: ['西山居'] },
+  '疯狂水世界': { regions: ['官方服'], types: ['账号'], operators: ['官方'] }
+};
+const PICK_FALLBACK = { regions: ['游戏官方'], types: ['账号', '游戏币'], operators: ['QQ', '微信'] };
+
+const pick = { game: '', region: '', type: '', operator: '', q: { game: '', region: '', type: '', operator: '' } };
+
+function pickData(name) { return PICK_DATA[name] || PICK_FALLBACK; }
+
+function cpFilter(items, col) {
+  const q = pick.q[col].trim().toLowerCase();
+  return q ? items.filter(function (v) { return v.toLowerCase().indexOf(q) !== -1; }) : items;
+}
+
+function cpListHtml(items, selected, col) {
+  if (!items.length) return '<li class="cp-item">无匹配选项</li>';
+  return items.map(function (v) {
+    return '<li class="cp-item' + (v === selected ? ' is-on' : '') + '" data-col="' + col +
+      '" data-val="' + esc(v) + '">' + esc(v) + '</li>';
+  }).join('');
+}
+
+function updatePickFoot() {
+  const ready = !!(pick.game && pick.region && pick.type && pick.operator);
+  const foot = $('#pickFoot');
+  if (foot) foot.classList.toggle('is-ready', ready);
+  const btn = $('#pickNext');
+  if (btn) {
+    btn.disabled = !ready;
+    btn.textContent = ready ? '立即发布' : '下一步，填写商品信息';
+  }
+}
+
+function renderPick() {
+  const data = pickData(pick.game);
+  const setHead = function (sel, val, prompt) {
+    const el = $(sel);
+    if (!el) return;
+    el.textContent = val || prompt;
+    el.classList.toggle('is-empty', !val);
+  };
+  setHead('#cpGameValue', pick.game, '请选择游戏');
+  setHead('#cpRegionValue', pick.region, '请选择区服');
+  setHead('#cpTypeValue', pick.type, '请选择商品类型');
+  setHead('#cpOperatorValue', pick.operator, '请选择运营商');
+  $('#cpListGame').innerHTML = cpListHtml(cpFilter(GAMES_ALL, 'game'), pick.game, 'game');
+  $('#cpListRegion').innerHTML = cpListHtml(cpFilter(data.regions, 'region'), pick.region, 'region');
+  $('#cpListType').innerHTML = cpListHtml(cpFilter(data.types, 'type'), pick.type, 'type');
+  $('#cpListOperator').innerHTML = cpListHtml(cpFilter(data.operators, 'operator'), pick.operator, 'operator');
+  const tip = $('#cpTip');
+  if (tip) tip.hidden = !(pick.operator && data.tip);
+  updatePickFoot();
+}
+
+const GAMES_ALL = $$('#gamesGrid .game-card').map(function (c) { return c.getAttribute('data-name'); });
+
+/* 选中游戏 → 宫格收起，展开四级联动面板 */
+function openCascade(name) {
+  if (!name) return;
+  const data = pickData(name);
+  pick.game = name;
+  pick.region = data.regions.length === 1 ? data.regions[0] : '';
+  pick.type = '';
+  pick.operator = '';
+  pick.q = { game: '', region: '', type: '', operator: '' };
+  $$('.cp-search input').forEach(function (i) { i.value = ''; });
+  const filter = $('#gamesFilter');
+  if (filter) filter.hidden = true;
+  const grid = $('#gamesGrid');
+  if (grid) grid.hidden = true;
+  const empty = $('#gamesEmpty');
+  if (empty) empty.hidden = true;
+  const cascade = $('#cascade');
+  if (cascade) cascade.hidden = false;
+  const foot = $('#pickFoot');
+  if (foot) foot.hidden = false;
+  $$('#gamesGrid .game-card').forEach(function (c) {
+    c.classList.toggle('is-on', c.getAttribute('data-name') === name);
+  });
+  renderPick();
+  if (cascade && cascade.scrollIntoView) cascade.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/* 返回宫格（切换分类时） */
+function closeCascade() {
+  pick.game = '';
+  pick.region = '';
+  pick.type = '';
+  pick.operator = '';
+  const cascade = $('#cascade');
+  if (cascade) cascade.hidden = true;
+  const filter = $('#gamesFilter');
+  if (filter) filter.hidden = false;
+  const grid = $('#gamesGrid');
+  if (grid) grid.hidden = false;
+  const foot = $('#pickFoot');
+  if (foot) foot.hidden = true;
+  $$('#gamesGrid .game-card').forEach(function (c) { c.classList.remove('is-on'); });
+  updatePickFoot();
+  applyGameFilter();
+}
+
+/* 宫格过滤：TAB × 热门/首字母 × 关键词；有关键词时跨 TAB 展示全部结果 */
+function applyGameFilter() {
+  const q = gameFilter.q.trim().toLowerCase();
+  let shown = 0;
+  $$('#gamesGrid .game-card').forEach(function (card) {
+    const name = card.getAttribute('data-name') || '';
+    const kind = card.getAttribute('data-kind');
+    const tabHit = gameFilter.tab === 'all' ||
+      (gameFilter.tab === 'wow' ? name.indexOf('魔兽') !== -1 : kind === gameFilter.tab);
+    const hitTab = q ? true : tabHit;
+    const hitAlpha = q
+      ? true
+      : gameFilter.alpha === 'all'
+        ? card.getAttribute('data-hot') === '1'
+        : card.getAttribute('data-alpha') === gameFilter.alpha;
+    const hitQ = !q || name.toLowerCase().indexOf(q) !== -1;
+    const show = hitTab && hitAlpha && hitQ;
+    card.hidden = !show;
+    if (show) shown++;
+  });
+  const empty = $('#gamesEmpty');
+  if (empty) empty.hidden = shown > 0;
+}
+
 document.addEventListener('click', function (e) {
   const t = e.target;
   hideTabTip();
+
+  /* 我要卖：历史发布记录 展开/收起 */
+  const histToggle = t.closest('#histToggle');
+  if (histToggle) {
+    e.preventDefault();
+    const list = $('#histList');
+    const text = $('#histToggleText');
+    const open = list ? list.hidden : false;
+    if (list) list.hidden = !open;
+    const bar = $('#histBar');
+    if (bar) bar.classList.toggle('is-open', open);
+    if (text) text.textContent = open ? '收起记录 ⌃' : '展开记录 ⌄';
+    histToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    return;
+  }
+  const histItem = t.closest('.hist-item');
+  if (histItem) {
+    e.preventDefault();
+    openCascade(histItem.getAttribute('data-game'));
+    pick.region = histItem.getAttribute('data-region');
+    pick.type = histItem.getAttribute('data-type');
+    pick.operator = histItem.getAttribute('data-operator');
+    renderPick();
+    toast('已按历史记录带入：' + pick.game);
+    return;
+  }
+
+  /* 我要卖：猜你喜欢 / 宫格选游戏 */
+  const guessItem = t.closest('.guess-item');
+  if (guessItem) {
+    e.preventDefault();
+    openCascade(guessItem.getAttribute('data-game'));
+    return;
+  }
+  const gameCard = t.closest('#gamesGrid .game-card');
+  if (gameCard) {
+    e.preventDefault();
+    openCascade(gameCard.getAttribute('data-name'));
+    return;
+  }
+
+  /* 我要卖：四级联动选项 */
+  const cpItem = t.closest('.cp-item');
+  if (cpItem) {
+    e.preventDefault();
+    const col = cpItem.getAttribute('data-col');
+    const val = cpItem.getAttribute('data-val');
+    if (!col || val == null) return;
+    if (col === 'game') {
+      openCascade(val);
+      return;
+    }
+    pick[col] = val;
+    if (col === 'region') { pick.type = ''; pick.operator = ''; }
+    if (col === 'type') { pick.operator = ''; }
+    renderPick();
+    return;
+  }
+
+  const gtab = t.closest('[data-gtab]');
+  if (gtab) {
+    e.preventDefault();
+    gameFilter.tab = gtab.getAttribute('data-gtab');
+    $$('[data-gtab]').forEach(function (a) {
+      const on = a === gtab;
+      a.classList.toggle('is-on', on);
+      a.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    closeCascade();
+    return;
+  }
+  const galpha = t.closest('.ga-alpha [data-alpha]');
+  if (galpha) {
+    e.preventDefault();
+    gameFilter.alpha = galpha.getAttribute('data-alpha');
+    $$('.ga-alpha [data-alpha]').forEach(function (a) {
+      a.classList.toggle('is-on', a === galpha);
+    });
+    const gs = $('#gameSearch');
+    if (gs) gs.value = '';
+    gameFilter.q = '';
+    applyGameFilter();
+    return;
+  }
+
+  const pickNext = t.closest('#pickNext');
+  if (pickNext) {
+    if (pickNext.disabled) return;
+    if (pick.game !== GAME.name) toast('原型仅提供「' + GAME.name + '」发布表单，其余游戏仅演示选择流程');
+    goPage('form');
+    return;
+  }
 
   const pageEl = t.closest('[data-page]');
   if (pageEl) {
@@ -1396,24 +1674,6 @@ document.addEventListener('click', function (e) {
     return;
   }
 
-  /* 原型控制台：发布方式（后台配置） */
-  const pubBtn = t.closest('[data-pubmode]');
-  if (pubBtn && PUBLISH_FLOW) {
-    const mode = pubBtn.getAttribute('data-pubmode');
-    if (mode === PUBLISH_FLOW.mode) return;
-    PUBLISH_FLOW.mode = mode;
-    state.confirmedRole = null;
-    $$('[data-pubmode]').forEach(function (b) {
-      const on = b === pubBtn;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-    state.errors = {};
-    render();
-    toast('发布方式：' + (mode === 'campId' ? '营地ID查询角色' : mode === 'xiaosuan' ? '授权小算验号' : '直接提交'));
-    return;
-  }
-
   const scrollBtn = t.closest('[data-act="scroll"]');
   if (scrollBtn) {
     const key = scrollBtn.getAttribute('data-target');
@@ -1425,17 +1685,6 @@ document.addEventListener('click', function (e) {
       expandSection(target);
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-    return;
-  }
-
-  const sourceBtn = t.closest('[data-act="media-source"]');
-  if (sourceBtn) {
-    const v = sourceBtn.getAttribute('data-value');
-    if (state.values.mediaSource === v) return;
-    state.values.mediaSource = v;
-    delete state.errors.media;
-    render();
-    toast(v === 'platform' ? '已切换为平台截图，验号时自动截取' : '已切换为自主截图，请上传截图');
     return;
   }
 
@@ -1459,26 +1708,33 @@ document.addEventListener('click', function (e) {
     return;
   }
 
-  const pick = t.closest('[data-act="pick"]');
-  if (pick) {
-    const id = pick.getAttribute('data-field');
-    const val = pick.getAttribute('data-value');
+  const pickBtn = t.closest('[data-act="pick"]');
+  if (pickBtn) {
+    const id = pickBtn.getAttribute('data-field');
+    const val = pickBtn.getAttribute('data-value');
 
     if (id === 'tradeTime' && val === '自定义') {
-      state.pop = { fieldId: id, parent: val, anchor: pick, mode: 'time' };
+      state.pop = { fieldId: id, parent: val, anchor: pickBtn, mode: 'time' };
       const pop = $('#subPop');
       pop.innerHTML = timePopHtml();
       pop.hidden = false;
-      positionSubPop(pick, pop);
+      positionSubPop(pickBtn, pop);
       return;
     }
 
     state.values[id] = val;
     delete state.errors[id];
+    if (id === 'publishWay') {
+      state.confirmedRole = null;
+      syncPublishFlow();
+      render();
+      toast('发布方式已切换为「' + val + '」');
+      return;
+    }
     if (hasDependents(id)) { render(); return; }
     updateTabsDom(id);
     updateChrome();
-    if (subConf(id, val)) { openSubPop(id, val, pick); return; }
+    if (subConf(id, val)) { openSubPop(id, val, pickBtn); return; }
     if (id === 'tradeTime') render();
     return;
   }
@@ -1657,7 +1913,6 @@ document.addEventListener('click', function (e) {
     state.values.agreement = false;
     state.values.melee = [];
     state.values.subs.operatorSkin = {};
-    state.values.mediaSource = 'self';
     state.media = [];
     state.errors = {};
     render();
@@ -1845,11 +2100,6 @@ document.addEventListener('click', function (e) {
     return;
   }
 
-  if (t.closest('#saveDraft')) {
-    toast('已保存草稿（原型演示）');
-    return;
-  }
-
   if (t.closest('#modalOk')) {
     $('#successModal').hidden = true;
     goPage('home');
@@ -1891,6 +2141,17 @@ document.addEventListener('change', function (e) {
     state.fieldTips = e.target.checked;
     render();
     toast(e.target.checked ? '后台已配置字段提示语，正常展示' : '后台未配置字段提示语，已全部隐藏');
+    return;
+  }
+
+  if (e.target.id === 'allWays') {
+    const list = e.target.checked ? PUBLISH_WAYS.slice() : DEFAULT_PUBLISH_WAYS.slice();
+    GAME.publishWays = list;
+    FIELDS.publishWay.options = list;
+    if (list.indexOf(state.values.publishWay) === -1) state.values.publishWay = list[0];
+    syncPublishFlow();
+    render();
+    toast(e.target.checked ? '已模拟展示全部 5 种发布方式' : '已恢复该游戏的 3 种发布方式配置');
     return;
   }
 
@@ -1950,7 +2211,30 @@ $('#fileInput').addEventListener('change', function (e) {
 
 /* ---------------- 初始化 ---------------- */
 
+/* 我要卖：游戏名称关键词搜索 */
+const gameSearch = $('#gameSearch');
+if (gameSearch) {
+  gameSearch.addEventListener('input', function () {
+    gameFilter.q = gameSearch.value;
+    applyGameFilter();
+  });
+}
+
+/* 我要卖：联动面板内各列关键词过滤 */
+$$('.cp-search input').forEach(function (input) {
+  input.addEventListener('input', function () {
+    const col = input.getAttribute('data-col');
+    if (!col) return;
+    pick.q[col] = input.value;
+    renderPick();
+  });
+});
+
+applyGameFilter();
+updatePickFoot();
+
 syncGameMeta();
+syncPublishFlow();
 render();
 bindSticky();
 state.listings.push(makeListing('reviewing'));
