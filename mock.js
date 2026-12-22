@@ -220,7 +220,7 @@ const CAMP_ROLES = [
 /* 后台配置：上传截图是否必填（仅由该开关决定，与发布方式是否自动补图无关） */
 const MEDIA_UPLOAD_REQUIRED = true;
 
-/* 后台配置：格式提示与示例参考提示文案（前台原样展示，无需固定） */
+/* 后台配置：格式提示与示例参考提示文案（前台固定展示，不随场景变化） */
 const MEDIA_FORMAT_HINT = '支持 JPG、JPEG、PNG，单张不超过 10M，最多 100 张';
 const MEDIA_SAMPLE_HINT = '示例参考：请按以下示例拍摄，保证画面清晰、信息完整';
 

@@ -773,7 +773,6 @@ function mediaSamplesHtml() {
 }
 
 function mediaHtml() {
-  const auto = autoShot();
   const required = mediaRequired();
   const items = state.media.map(function (m) {
     return '<div class="media-item">' +
@@ -783,10 +782,7 @@ function mediaHtml() {
     '</div>';
   }).join('');
 
-  const hint = (typeof MEDIA_FORMAT_HINT === 'undefined' ? '支持 JPG、JPEG、PNG，单张不超过 10M，最多 100 张' : MEDIA_FORMAT_HINT) +
-    (auto
-      ? '；已选择「' + esc(state.values.publishWay || '') + '」，平台验号将自动补充特勤处、总资产等关键页面截图，无需您手动上传，可继续上传补充'
-      : '；请优先上传【特勤处】【总资产】截图，<b>清晰的截图可获得更高曝光</b>');
+  const hint = typeof MEDIA_FORMAT_HINT === 'undefined' ? '支持 JPG、JPEG、PNG，单张不超过 10M，最多 100 张' : MEDIA_FORMAT_HINT;
 
   const selfBody =
     '<div class="media-grid">' + items +
