@@ -198,7 +198,7 @@ const SECTION_ORDER = ['publish', 'vertical', 'trade', 'account', 'seller'];
    xiaosuan 授权小算登录游戏，截图与商品属性 OCR 后回填
    direct   直接提交，无需查询/授权
    needXiaosuan：营地ID确认角色后是否仍需授权小算验号
-   queryFail：原型控制台模拟「营地ID查询失败」 */
+   queryFail：原型控制台模拟「授权查询 / 营地ID查询失败」 */
 const PUBLISH_FLOW = {
   mode: 'campId',
   needXiaosuan: true,

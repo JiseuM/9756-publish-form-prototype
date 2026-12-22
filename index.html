@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>三角洲行动 · 账号发布（交互优化原型）</title>
-<link rel="stylesheet" href="styles.css?v=20261221zq" />
+<link rel="stylesheet" href="styles.css?v=20261222d" />
 </head>
 <body>
 
@@ -499,9 +499,10 @@
         <li><b>方案 A · 分区填写</b>：左侧目录（含填写进度）+ 中间分区卡片；适合首次发布与低频卖家，错误更好定位。</li>
         <li>当前分区顺序：发布方式（含上传截图）→ 商品属性 → 交易信息 → 账号信息 → 卖家信息；<b>分区顺序由后台配置</b>（按分区 key 排列，目录与平铺视图同步生效）。</li>
         <li><b>授权与估价（后台配置）</b>：进入表单默认选中后台配置的第一个发布方式；若该方式需要前置授权，则弹出不可关闭的授权向导（默认选中该方式）。账号密码类方式填写账号密码（营地ID类方式另需营地ID）后授权查询；营地扫码类方式改为展示二维码面板——左侧二维码、右侧标题「微信扫码发布」+ 过期倒计时 + 刷新二维码 + 橙色完成按钮，弹窗高度与账号密码表单基本一致。成功后账号信息回填并只读、价格下方展示单值估价参考；第一个方式是普通发布时直接进入表单。授权后发布方式锁定，需点「切换发布方式」确认重新授权；已填超过 20% 才弹确认。未启用估价时沿用表单内直接切换。</li>
-        <li><b>方案 B · 全部平铺（默认）</b>：单列平铺 + 左侧步骤锚点，填写路径最短；适合连续发布的熟练商户。</li>
+        <li><b>方案 B · 全部平铺</b>：单列平铺 + 左侧步骤锚点，填写路径最短；适合连续发布的熟练商户。</li>
         <li><b>方案 C · 顶部目录</b>：分区目录横向排列并吸附在游戏信息下方，表单全宽单列展示；兼顾分区定位与更宽的填写区域，适合中低频卖家与宽屏场景。</li>
-        <li>右上角「原型控制台」可随时切换两种方案；顶部导航沿用 7881 现有站点样式。</li>
+        <li><b>方案 D · 顶部目录 + 平铺（默认）</b>：目录横向吸附在游戏信息下方，表单以平铺卡片单列展示；兼具平铺的最短填写路径与顶部目录的分区定位，适合熟练商户在宽屏下连续发布。</li>
+        <li>右上角「原型控制台」可随时切换四种布局方案；顶部导航沿用 7881 现有站点样式。</li>
       </ul>
     </section>
 
@@ -528,10 +529,10 @@
     </section>
 
     <section class="doc-sec">
-      <h3><span class="no">05</span>目录（方案 A 左侧 / 方案 C 顶部）</h3>
+      <h3><span class="no">05</span>目录（方案 A 左侧 / 方案 C、D 顶部）</h3>
       <ul>
         <li>目录标题为「填写进度（已填 / 全部）」，每项右侧显示该分区必填完成数。</li>
-        <li>方案 C 中同一套目录横向排列为胶囊按钮，吸附在游戏信息下方；当前分区高亮、点击跳转、收起自动展开的规则与方案 A 一致，选项过多时可横向滑动。</li>
+        <li>方案 C 中同一套目录横向排列为胶囊按钮，吸附在游戏信息下方；当前分区高亮、点击跳转、收起自动展开的规则与方案 A 一致，选项过多时可横向滑动；方案 D 的顶部目录与方案 C 完全一致，区别仅在下方表单为平铺卡片。</li>
         <li>进入页面默认选中第一项；滚动时按吸顶高度 + 偏移判定当前分区，选中项实时跟随；滚动到底部选最后一项。</li>
         <li>点击目录跳转到对应分区并立即高亮；若分区已收起则先自动展开。</li>
         <li>分区标题栏整条可点击收起 / 展开；收起后仅保留标题行。</li>
@@ -548,7 +549,7 @@
         <li>点击左侧目录跳转到某个分区时，若该分区处于收起状态，<b>先自动展开</b>再定位。</li>
         <li>提交校验失败定位错误时，若错误字段位于收起的分区，会先自动展开该分区，再滚动到该字段。</li>
         <li>收起只影响展示：左侧目录的必填完成度、错误提示仍按实际填写统计。</li>
-        <li>方案 B 为平铺布局，分区标题仅作分组标识，不提供收起交互。</li>
+        <li>方案 B、D 为平铺布局，分区标题仅作分组标识，不提供收起交互。</li>
       </ul>
     </section>
 
@@ -560,8 +561,8 @@
         <li>选项文字超长自动省略号，<b>悬停选项卡任意区域</b>显示全名；已选子项时提示合并为「全名 · 已选：子项」。</li>
         <li>多选：超过 3 行时出现搜索框与「展开全部」；搜索保留已选项，无结果提示「未找到匹配选项」；字段名右侧显示「已选(N)」。</li>
         <li>「已选(N)」口径：带子选项的选项，需完成子选项后才计入已选数量。</li>
-        <li>子选项浮层：吸附触发选项卡、空间不足自动上下翻转；头部显示父选项名与单选 / 多选；必选子项为空时「确认」会被拦截。</li>
-        <li>子选项<b>确认后才生效</b>，可「取消选择」清空；有子选项但未选子项时，父选项不显示选中态，避免误判。</li>
+        <li>子选项浮层：吸附触发选项卡、空间不足自动上下翻转；结构为标题 + 说明 → 选项区 → 「取消 / 确定」；选项较多时选项区默认 3 行，超出部分垂直滚动查看；必选子项为空时「确定」会被拦截。</li>
+        <li>子选项<b>确定后才生效</b>，可「取消」清空；有子选项但未选子项时，父选项不显示选中态，避免误判。</li>
       </ul>
     </section>
 
@@ -706,9 +707,20 @@
       <span class="dock-label">布局方案</span>
       <div class="scheme-switch" role="tablist" aria-label="布局方案">
         <button type="button" class="scheme-btn" data-scheme="A" role="tab" aria-selected="false">A · 分区</button>
-        <button type="button" class="scheme-btn is-active" data-scheme="B" role="tab" aria-selected="true">B · 平铺</button>
+        <button type="button" class="scheme-btn" data-scheme="B" role="tab" aria-selected="false">B · 平铺</button>
         <button type="button" class="scheme-btn" data-scheme="C" role="tab" aria-selected="false">C · 顶部目录</button>
+        <button type="button" class="scheme-btn is-active" data-scheme="D" role="tab" aria-selected="true">D · 顶部目录+平铺</button>
       </div>
+    </div>
+    <div class="dock-row">
+      <span class="dock-label">目录样式</span>
+      <div class="scheme-switch" role="tablist" aria-label="目录样式">
+        <button type="button" class="scheme-btn" data-navstyle="cap" role="tab" aria-selected="false">胶囊</button>
+        <button type="button" class="scheme-btn" data-navstyle="tab" role="tab" aria-selected="false">标签页</button>
+        <button type="button" class="scheme-btn" data-navstyle="step" role="tab" aria-selected="false">分段</button>
+        <button type="button" class="scheme-btn is-active" data-navstyle="lite" role="tab" aria-selected="true">极简</button>
+      </div>
+      <span class="dock-hint">方案 C / D 顶部目录采用极简轻量风格；控制台可切换胶囊 / 标签页 / 分段风格对比</span>
     </div>
     <div class="dock-row">
       <span class="dock-label">跳过营地</span>
@@ -724,7 +736,7 @@
         <input type="checkbox" id="queryFail" />
         <span>模拟查询失败</span>
       </label>
-      <span class="dock-hint">勾选后确认发布，营地ID查询报错，便于查看失败提示</span>
+      <span class="dock-hint">勾选后点「授权查询」或确认发布时查询报错，便于查看失败提示</span>
     </div>
     <div class="dock-row">
       <span class="dock-label">授权结果</span>
@@ -737,8 +749,8 @@
     <div class="dock-row">
       <span class="dock-label">授权时机</span>
       <div class="scheme-switch" role="tablist" aria-label="授权时机">
-        <button type="button" class="scheme-btn is-active" data-authmode="pre" role="tab" aria-selected="true">前置授权</button>
-        <button type="button" class="scheme-btn" data-authmode="post" role="tab" aria-selected="false">后置授权</button>
+        <button type="button" class="scheme-btn" data-authmode="pre" role="tab" aria-selected="false">前置授权</button>
+        <button type="button" class="scheme-btn is-active" data-authmode="post" role="tab" aria-selected="true">后置授权</button>
       </div>
       <span class="dock-hint">前置：进入表单先授权并估价；后置：提交时授权，表单内可直接切换发布方式</span>
     </div>
@@ -785,6 +797,7 @@
       <div class="cmp-line"><b>方案 A · 分区</b>左侧锚点 + 分区卡片，适合首次发布、低频卖家与未成年人，错误更好定位。</div>
       <div class="cmp-line"><b>方案 B · 平铺</b>单列 + 类型标签 + 顶部步骤锚点，适合熟练商户，填写路径最短。</div>
       <div class="cmp-line"><b>方案 C · 顶部目录</b>横向目录吸附在表单上方 + 全宽分区卡片，兼顾分区定位与填写宽度。</div>
+      <div class="cmp-line"><b>方案 D · 顶部目录 + 平铺</b>横向目录吸附在表单上方 + 平铺单列表单，兼顾分区定位与最短填写路径。</div>
       <div class="cmp-note">综合建议：默认 B；首次发布或低频卖家可切换「分区填写」以获得更强的定位引导。三套方案共用同一套校验与选项卡控件。</div>
     </div>
   </div>
@@ -859,6 +872,11 @@
           </div>
         </div>
         <p class="qr-tips">打开微信扫描二维码并授权登录营地，授权成功后点击上方橙色按钮。</p>
+        <div class="auth-query-fail" id="aidQueryFail" hidden>
+          <p class="aqf-title">扫码授权失败</p>
+          <p class="aqf-desc">未识别到营地登录态；请重新扫码授权后重试。</p>
+          <button type="button" class="aqf-retry" id="aidQueryFailRetry">重新扫码</button>
+        </div>
       </div>
       <ul class="aid-list">
         <li>登录游戏并截取关键页面（特勤处、总资产、仓库等）</li>
@@ -966,6 +984,11 @@
         </div>
         <p class="reauth-error" id="authErr" hidden></p>
       </div>
+      <div class="auth-query-fail" id="authQueryFail" hidden>
+        <p class="aqf-title">授权查询失败</p>
+        <p class="aqf-desc" id="authQueryFailDesc">账号或密码错误，游戏登录异常；请检查账号信息后重试。</p>
+        <button type="button" class="aqf-retry" id="authQueryFailRetry">重新填写</button>
+      </div>
       <div class="qr-panel" id="authScanPanel" hidden>
         <div class="qr-stage">
           <img class="qr-img" id="qrImg" alt="营地登录二维码" />
@@ -996,7 +1019,6 @@
       <button type="button" class="modal-x" id="waySwitchClose" aria-label="关闭">×</button>
     </div>
     <div class="modal-body">
-      <p class="ws-path" id="waySwitchPath" hidden></p>
       <div class="ws-alert">
         <span class="ws-alert-icon" aria-hidden="true">!</span>
         <p id="waySwitchTip">切换发布方式后，需要重新授权并重新估价。</p>
@@ -1106,7 +1128,7 @@
   </div>
 </div>
 
-<script src="mock.js?v=20261221zq"></script>
-<script src="app.js?v=20261221zq"></script>
+<script src="mock.js?v=20261222d"></script>
+<script src="app.js?v=20261222d"></script>
 </body>
 </html>

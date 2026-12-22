@@ -9,7 +9,7 @@ const $$ = function (sel, root) {
 };
 
 const state = {
-  scheme: 'B',
+  scheme: 'D',
   values: JSON.parse(JSON.stringify(DEMO_VALUES)),
   media: DEMO_MEDIA.slice(),
   errors: {},
@@ -29,7 +29,9 @@ const state = {
   /* 前置授权结果：done 为 true 表示已完成授权与估价 */
   auth: { done: false, way: '', estimate: 0 },
   /* 授权时机：pre 前置（进入表单先授权并估价）/ post 后置（提交时授权） */
-  authMode: 'pre',
+  authMode: 'post',
+  /* 顶部目录样式（方案 C / D）：当前采用 lite 极简；cap 胶囊 / tab 标签页 / step 分段可切换对比 */
+  navStyle: 'lite',
   /* 是否已首次进入过发布表单 */
   formVisited: false
 };
@@ -502,6 +504,8 @@ function openAuthWizard() {
   if (campField) campField.hidden = !wayNeedsCamp(authWizWay);
   const err = $('#authErr');
   if (err) { err.hidden = true; err.textContent = ''; }
+  const failBox = $('#authQueryFail');
+  if (failBox) failBox.hidden = true;
   updateAuthOkState();
   syncAuthPanels();
   $('#authWizardModal').hidden = false;
@@ -530,8 +534,28 @@ function pickAuthWay(way) {
   }
   const err = $('#authErr');
   if (err) { err.hidden = true; err.textContent = ''; }
+  const failBox = $('#authQueryFail');
+  if (failBox) failBox.hidden = true;
   updateAuthOkState();
   syncAuthPanels();
+}
+
+/* 授权向导内授权查询失败：弹窗内展示失败原因与重试入口（账号密码 / 营地ID / 扫码三类文案） */
+function showAuthQueryFail(mode) {
+  const box = $('#authQueryFail');
+  if (!box) return;
+  const desc = $('#authQueryFailDesc');
+  const retry = $('#authQueryFailRetry');
+  if (mode === 'scan') {
+    if (desc) desc.textContent = '扫码授权失败：未识别到营地登录态；请重新扫码授权后重试。';
+    if (retry) retry.textContent = '重新扫码';
+  } else {
+    if (desc) desc.textContent = mode === 'camp'
+      ? '该营地ID下未查询到角色；请检查营地ID是否填写正确后重试。'
+      : '账号或密码错误，游戏登录异常；请检查账号信息后重试。';
+    if (retry) retry.textContent = '重新填写';
+  }
+  box.hidden = false;
 }
 
 /* 同意授权：写回账号信息并记录估价，模拟授权成功 */
@@ -551,6 +575,11 @@ function confirmAuthWizard() {
   else if (needCamp && !camp) msg = '请填写营地ID';
   if (msg) {
     if (err) { err.textContent = msg; err.hidden = false; }
+    return;
+  }
+  /* 授权查询失败（原型模拟）：弹窗内展示失败原因，可修改后重试 */
+  if (PUBLISH_FLOW.queryFail) {
+    showAuthQueryFail(needCamp ? 'camp' : 'account');
     return;
   }
   state.values.gameAccount = acc;
@@ -724,6 +753,8 @@ function render() {
     root.innerHTML = renderLayoutA();
   } else if (state.scheme === 'C') {
     root.innerHTML = renderLayoutC();
+  } else if (state.scheme === 'D') {
+    root.innerHTML = renderLayoutD();
   } else {
     root.innerHTML = renderLayoutB();
   }
@@ -843,64 +874,32 @@ function subPopHtml(f, parent, conf) {
   const cur = store[parent];
   const curArr = single ? [String(cur == null ? '' : cur)] : (Array.isArray(cur) ? cur : []);
 
-  const many = conf.options.length > 12;
-  const expanded = !!(state.pop && state.pop.expanded);
-  const q = (state.pop && state.pop.q) || '';
-
   const btns = conf.options.map(function (o) {
     const on = curArr.indexOf(o) > -1;
-    const hide = !!q && !on && String(o).toLowerCase().indexOf(q.toLowerCase()) === -1;
-    return '<button type="button" class="tab' + (hide ? ' is-hidden' : '') + '" role="' + (single ? 'radio' : 'checkbox') + '" ' +
+    return '<button type="button" class="tab" role="' + (single ? 'radio' : 'checkbox') + '" ' +
       'aria-checked="' + on + '" data-act="sub" data-field="' + f.id + '" data-parent="' + esc(parent) + '" ' +
       'data-sub-type="' + (single ? 'single' : 'multi') + '" data-value="' + esc(o) + '">' + esc(o) + '</button>';
   }).join('');
 
   return '<div class="sub-pop-head">' +
-      '<b>' + esc(parent) + '</b>' +
-      '<span class="sub-pop-type">' + (single ? '单选' : '多选') + '</span>' +
+      '<b>' + esc(conf.label) + '</b>' +
+      '<span class="sub-pop-type">' + (single ? '单选' : '多选') + (conf.required ? ' · 必选' : '') + '</span>' +
     '</div>' +
-    (many ? '<input type="search" class="tabs-search sub-pop-search" placeholder="搜索选项" data-act="sub-search" value="' + esc(q) + '" aria-label="搜索选项" />' : '') +
-    '<div class="tabs sub-pop-tabs' + (many ? ' is-collapsible' : '') + (many && !expanded ? ' is-collapsed' : '') + '" role="' + (single ? 'radiogroup' : 'group') + '" aria-label="' + esc(conf.label) + '">' + btns + '</div>' +
-    (many ? '<div class="tabs-empty sub-pop-empty" hidden>未找到匹配选项</div>' : '') +
+    '<div class="tabs sub-pop-tabs" role="' + (single ? 'radiogroup' : 'group') + '" aria-label="' + esc(conf.label) + '">' + btns + '</div>' +
     '<div class="sub-pop-foot">' +
-      '<button type="button" class="sub-clear" data-act="sub-clear" data-field="' + f.id + '" data-parent="' + esc(parent) + '">取消选择</button>' +
-      (many ? '<button type="button" class="sub-pop-more" data-act="sub-toggle">' + (expanded ? '收起' : '展开全部') + '</button>' : '') +
-      '<button type="button" class="btn primary sm" data-act="sub-ok">确认</button>' +
+      '<button type="button" class="sub-clear" data-act="sub-clear" data-field="' + f.id + '" data-parent="' + esc(parent) + '">取消</button>' +
+      '<button type="button" class="btn primary sm" data-act="sub-ok">确定</button>' +
     '</div>';
-}
-
-/* 子选项浮层：按搜索词过滤选项（已选项始终可见），搜索时自动展开 */
-function applySubPopFilter() {
-  const pop = $('#subPop');
-  if (!pop || !state.pop) return;
-  const q = String(state.pop.q || '').trim().toLowerCase();
-  const tabs = pop.querySelector('.sub-pop-tabs');
-  const empty = pop.querySelector('.sub-pop-empty');
-  let visible = 0;
-  if (tabs) {
-    const cur = (state.values.subs[state.pop.fieldId] || {})[state.pop.parent];
-    const picked = Array.isArray(cur) ? cur : (cur ? [String(cur)] : []);
-    $$('.tab', tabs).forEach(function (btn) {
-      const name = String(btn.getAttribute('data-value') || '').toLowerCase();
-      const on = picked.indexOf(btn.getAttribute('data-value')) > -1;
-      const hide = !!q && !on && name.indexOf(q) === -1;
-      btn.classList.toggle('is-hidden', hide);
-      if (!hide) visible++;
-    });
-    tabs.classList.toggle('is-searching', !!q);
-  }
-  if (empty) empty.hidden = !q || visible > 0;
 }
 
 function openSubPop(fieldId, parent, anchorEl) {
   const f = findField(fieldId);
   const conf = subConf(fieldId, parent);
   if (!f || !conf) return;
-  state.pop = { fieldId: fieldId, parent: parent, anchor: anchorEl, expanded: false, q: '' };
+  state.pop = { fieldId: fieldId, parent: parent, anchor: anchorEl };
   const pop = $('#subPop');
   pop.innerHTML = subPopHtml(f, parent, conf);
   pop.hidden = false;
-  applySubPopFilter();
   positionSubPop(anchorEl, pop);
 }
 
@@ -947,7 +946,6 @@ function refreshSubPop() {
   if (!f || !conf) { closeSubPop(); return; }
   const pop = $('#subPop');
   pop.innerHTML = subPopHtml(f, state.pop.parent, conf);
-  applySubPopFilter();
   positionSubPop(state.pop.anchor, pop);
 }
 
@@ -1213,7 +1211,7 @@ function priceNumbers() {
 function priceCalcBody() {
   const n = priceNumbers();
   if (!n) return '<span class="calc-empty">填写售价后自动计算服务费与预计到手</span>';
-  return '<span class="calc-item">服务费（' + Math.round(FEE_RATE * 100) + '%）<b>− ¥' + n.fee.toFixed(2) + '</b></span>' +
+  return '<span class="calc-item">服务费（' + Math.round(FEE_RATE * 100) + '%）<b>¥' + n.fee.toFixed(2) + '</b></span>' +
     '<span class="calc-item is-key">预计到手<b>¥' + n.income.toFixed(2) + '</b></span>';
 }
 
@@ -1289,7 +1287,7 @@ function renderLayoutA() {
 /* ---------- 方案 C：目录置于表单上方，水平展示 ---------- */
 
 function renderLayoutC() {
-  return '<div class="layout-c">' +
+  return '<div class="layout-c nav-' + state.navStyle + '">' +
     '<div class="anchor-h">' +
       '<span class="anchor-h-label">填写进度</span>' +
       '<nav class="anchor-nav is-horizontal" aria-label="分区导航">' + anchorListHtml() + '</nav>' +
@@ -1298,10 +1296,11 @@ function renderLayoutC() {
   '</div>';
 }
 
-/* ---------- 方案 B ---------- */
+/* ---------- 方案 D：顶部目录 + 平铺 ---------- */
 
-function renderLayoutB() {
-  const flatGroups = orderedGroups().map(function (g) {
+/* 平铺分组（方案 B / D 共用）：分区名 + 字段连续排列 */
+function flatGroupsHtml() {
+  return orderedGroups().map(function (g) {
     const body = g.key === 'publish'
       ? groupFieldsHtml(g) + mediaHtml()
       : groupFieldsHtml(g) + (g.key === 'seller' ? moreHtml(g) : '');
@@ -1309,12 +1308,26 @@ function renderLayoutB() {
         '<span class="bar"></span>' + g.name +
       '</div>' + body;
   }).join('');
+}
 
+function renderLayoutD() {
+  return '<div class="layout-c layout-d nav-' + state.navStyle + '">' +
+    '<div class="anchor-h">' +
+      '<span class="anchor-h-label">填写进度</span>' +
+      '<nav class="anchor-nav is-horizontal" aria-label="分区导航">' + anchorListHtml() + '</nav>' +
+    '</div>' +
+    '<div class="form-main"><div class="flat-card">' + flatGroupsHtml() + '</div></div>' +
+  '</div>';
+}
+
+/* ---------- 方案 B ---------- */
+
+function renderLayoutB() {
   return '<div class="layout-b">' +
     '<aside class="anchor-nav" aria-label="分区导航">' +
       '<div class="anchor-title">填写进度（已填 / 全部）</div>' + anchorListHtml() +
     '</aside>' +
-    '<div class="form-main"><div class="flat-card">' + flatGroups + '</div></div>' +
+    '<div class="form-main"><div class="flat-card">' + flatGroupsHtml() + '</div></div>' +
   '</div>';
 }
 
@@ -2139,7 +2152,27 @@ document.addEventListener('click', function (e) {
     });
     state.errors = {};
     render();
-    toast('已切换为' + (s === 'A' ? '方案 A · 分区填写' : s === 'C' ? '方案 C · 顶部目录' : '方案 B · 全部平铺'));
+    toast('已切换为' + (s === 'A' ? '方案 A · 分区填写' : s === 'C' ? '方案 C · 顶部目录' : s === 'D' ? '方案 D · 顶部目录 + 平铺' : '方案 B · 全部平铺'));
+    return;
+  }
+
+  /* 顶部目录样式（方案 C / D）：实时切换胶囊 / 标签页 / 分段 / 极简 */
+  const navStyleBtn = t.closest('[data-navstyle]');
+  if (navStyleBtn) {
+    const ns = navStyleBtn.getAttribute('data-navstyle');
+    if (ns === state.navStyle) return;
+    state.navStyle = ns;
+    $$('[data-navstyle]').forEach(function (b) {
+      const on = b.getAttribute('data-navstyle') === ns;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    const root = $('#formRoot .layout-c');
+    if (root) {
+      root.className = root.className.replace(/\bnav-\w+\b/g, '').trim() + ' nav-' + ns;
+      syncAnchorHeight();
+    }
+    toast('顶部目录已切换为「' + ({ cap: '胶囊', tab: '标签页', step: '分段', lite: '极简' })[ns] + '」风格');
     return;
   }
 
@@ -2147,20 +2180,42 @@ document.addEventListener('click', function (e) {
   if (t.id === 'qrRefresh') {
     qrSeed += 17;
     startQrTimer();
+    const failBox = $('#authQueryFail');
+    if (failBox) failBox.hidden = true;
     toast('二维码已刷新');
     return;
   }
   if (t.id === 'qrDone') {
+    if (PUBLISH_FLOW.queryFail) {
+      showAuthQueryFail('scan');
+      return;
+    }
     finishScanAuth();
     return;
   }
   if (t.id === 'aidQrRefresh') {
     qrSeed += 17;
     startQrTimer('aid');
+    const aidFailBox = $('#aidQueryFail');
+    if (aidFailBox) aidFailBox.hidden = true;
+    toast('二维码已刷新');
+    return;
+  }
+  if (t.id === 'aidQueryFailRetry') {
+    const aidFailRetryBox = $('#aidQueryFail');
+    if (aidFailRetryBox) aidFailRetryBox.hidden = true;
+    qrSeed += 17;
+    startQrTimer('aid');
     toast('二维码已刷新');
     return;
   }
   if (t.id === 'aidQrDone') {
+    const aidFail = $('#aidQueryFail');
+    if (PUBLISH_FLOW.queryFail) {
+      if (aidFail) aidFail.hidden = false;
+      return;
+    }
+    if (aidFail) aidFail.hidden = true;
     $('#aidModal').hidden = true;
     stopQrTimer();
     /* 营地扫码类：扫码成功后同样先选择发布角色 */
@@ -2257,6 +2312,21 @@ document.addEventListener('click', function (e) {
 
   if (t.closest('#authOk')) { confirmAuthWizard(); return; }
 
+  /* 授权查询失败：重新填写 / 重新扫码，按当前面板类型回到对应入口 */
+  if (t.closest('#authQueryFailRetry')) {
+    const box = $('#authQueryFail');
+    if (box) box.hidden = true;
+    if (wayNeedsScan(authWizWay)) {
+      qrSeed += 17;
+      startQrTimer();
+      toast('二维码已刷新');
+    } else {
+      const input = wayNeedsCamp(authWizWay) ? $('#authCampId') : $('#authAccount');
+      if (input) { input.focus(); input.select(); }
+    }
+    return;
+  }
+
   /* 已授权后切换发布方式：已填超过 20% 才弹确认，否则直接进入重新授权 */
   if (t.closest('[data-act="switch-way"]')) {
     pendingWay = null;
@@ -2273,10 +2343,8 @@ document.addEventListener('click', function (e) {
     const pts = $('#waySwitchPoints');
     if (pts) {
       pts.innerHTML = '<li>需要重新完成授权与估价后才能继续发布</li>' +
-        '<li>已上传截图、营地ID 等与方式相关的内容将清空</li>';
+        '<li>营地ID 等与方式相关的内容将清空</li>';
     }
-    const path = $('#waySwitchPath');
-    if (path) path.hidden = true;
     $('#waySwitchModal').hidden = false;
     return;
   }
@@ -2312,13 +2380,8 @@ document.addEventListener('click', function (e) {
         if (tip) tip.textContent = '切换后将清空与发布方式相关的内容';
         const pts = $('#waySwitchPoints');
         if (pts) {
-          pts.innerHTML = '<li>已上传截图、营地ID 等与方式相关的内容将清空</li>' +
+          pts.innerHTML = '<li>营地ID 等与方式相关的内容将清空</li>' +
             '<li>标题、价格、属性等其余已填内容会保留</li>';
-        }
-        const path = $('#waySwitchPath');
-        if (path) {
-          path.hidden = false;
-          path.innerHTML = '<b>' + current + '</b><i>→</i><b>' + val + '</b>';
         }
         $('#waySwitchModal').hidden = false;
         return;
@@ -2436,18 +2499,6 @@ document.addEventListener('click', function (e) {
     closeSubPop();
     updateTabsDom(id);
     updateChrome();
-    return;
-  }
-
-  /* 子选项浮层：展开全部 / 收起 */
-  const subToggle = t.closest('[data-act="sub-toggle"]');
-  if (subToggle) {
-    if (state.pop) {
-      state.pop.expanded = !state.pop.expanded;
-      const tabs = $('#subPop .sub-pop-tabs');
-      if (tabs) tabs.classList.toggle('is-collapsed', !state.pop.expanded);
-      subToggle.textContent = state.pop.expanded ? '收起' : '展开全部';
-    }
     return;
   }
 
@@ -2797,13 +2848,6 @@ document.addEventListener('input', function (e) {
   /* 授权向导内输入：同步主按钮可用态 */
   if (e.target.closest('#authWizardModal')) {
     updateAuthOkState();
-    return;
-  }
-
-  const subSearch = e.target.closest('[data-act="sub-search"]');
-  if (subSearch) {
-    if (state.pop) state.pop.q = subSearch.value;
-    applySubPopFilter();
     return;
   }
 
