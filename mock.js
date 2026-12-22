@@ -49,11 +49,11 @@ const FIELDS = {
     options: formPublishWays(),
     hint: '选择「新快捷发布」「营地ID发布」「营地扫码发布」等验号类方式时，平台验号将自动补充截图，无需您手动上传；可选项与顺序由该游戏后台配置，不同方式影响验号与上架流程'
   },
-  /* ---------- 垂直属性 ---------- */
+  /* ---------- 商品属性 ---------- */
   sellerTitle: {
     id: 'sellerTitle', label: '卖家说', type: 'title', maxlength: 200,
     placeholder: '补充账号亮点，如：全皮肤、可改密、秒换绑（选填）',
-    hint: '后台可配置参与拼接的垂直属性，填写后将拼接在留言后合并为商品标题'
+    hint: '后台可配置参与拼接的商品属性，填写后将拼接在留言后合并为商品标题'
   },
   totalAssets: { id: 'totalAssets', label: '总资产', type: 'number', required: true, unit: '万', placeholder: '请输入总资产（万）' },
   liquidAssets: { id: 'liquidAssets', label: '流动资产', type: 'number', unit: '万', placeholder: '请输入流动资产（万）' },
@@ -142,7 +142,7 @@ const FIELDS = {
   sellerRemark: { id: 'sellerRemark', label: '卖家备注', type: 'text', placeholder: '例如：工作日 18 点后回复更快（选填）', advanced: true }
 };
 
-/* 后台配置：参与商品标题拼接的垂直属性（label 为拼接展示名，unit 可选） */
+/* 后台配置：参与商品标题拼接的商品属性（label 为拼接展示名，unit 可选） */
 const TITLE_FIELDS = [
   { id: 'operatorSkin', label: '干员皮肤' },
   { id: 'melee', label: '近战武器' },
@@ -160,6 +160,10 @@ const SUB_OPTIONS = {
     '骇爪-维什戴尔': {
       label: '骇爪-维什戴尔 · 附带部件', type: 'multi',
       options: ['挂饰', '名片', '喷漆', '专属动作']
+    },
+    '蛊-能天使·午夜邮差': {
+      label: '蛊-能天使·午夜邮差 · 附带内容', type: 'multi',
+      options: ['挂饰', '名片', '喷漆', '专属动作', '语音包', '待机动作', '终结动作', '姿势卡', '背景音乐', '头像框', '臂章', '武器挂饰', '降落伞皮肤', '表情包', '贴纸', '坠饰', '进场动画', '击杀图标']
     }
   },
   melee: {
@@ -176,7 +180,7 @@ const SUB_OPTIONS = {
   }
 };
 
-/* 后台配置：垂直属性字段展示顺序（按 id 排列，卖家说默认在末位） */
+/* 后台配置：商品属性字段展示顺序（按 id 排列，卖家说默认在末位） */
 const VERTICAL_ORDER = [
   'totalAssets', 'liquidAssets', 'hafCoin', 'actionLevel',
   'warehouseLevel', 'trainingLevel', 'stamina', 'rangeLevel',
@@ -191,7 +195,7 @@ const SECTION_ORDER = ['publish', 'vertical', 'trade', 'account', 'seller'];
 
 /* 后台配置：发布后的验号方式
    campId   营地ID查询角色 → 确认后发布
-   xiaosuan 授权小算登录游戏，截图与垂直属性 OCR 后回填
+   xiaosuan 授权小算登录游戏，截图与商品属性 OCR 后回填
    direct   直接提交，无需查询/授权
    needXiaosuan：营地ID确认角色后是否仍需授权小算验号
    queryFail：原型控制台模拟「营地ID查询失败」 */
@@ -203,7 +207,7 @@ const PUBLISH_FLOW = {
 };
 
 /* 后台配置：需要授权验号的发布方式（授权后可估价） */
-const ESTIMATE_ENABLED = true; // 游戏维度：是否启用授权+估价（前置授权）
+const ESTIMATE_ENABLED = true; // 游戏维度：是否展示平台估价参考（与前置授权是否生效无关）
 const ESTIMATE_VALUE = 3280;   // 原型 mock：单值参考估价
 
 /* 营地ID查询到的角色（mock） */
@@ -213,8 +217,16 @@ const CAMP_ROLES = [
   { name: '摸金校尉', server: '安卓QQ区', level: '行动等级 18', lv: 'Lv.18' }
 ];
 
-/* 后台配置：上传截图是否必填（选择平台自动截图的发布方式时始终选填） */
+/* 后台配置：上传截图是否必填（仅由该开关决定，与发布方式是否自动补图无关） */
 const MEDIA_UPLOAD_REQUIRED = true;
+
+/* 后台配置：格式提示与示例参考提示文案（前台原样展示，无需固定） */
+const MEDIA_FORMAT_HINT = '支持 JPG、JPEG、PNG，单张不超过 10M，最多 100 张';
+const MEDIA_SAMPLE_HINT = '示例参考：请按以下示例拍摄，保证画面清晰、信息完整';
+
+/* 后台配置：价格允许区间（前台价格输入框失焦即校验并即时提示） */
+const PRICE_MIN = 1;
+const PRICE_MAX = 1000000;
 
 const GROUPS = [
   {
@@ -226,8 +238,8 @@ const GROUPS = [
   },
   {
     key: 'vertical',
-    name: '垂直属性',
-    short: '垂直属性',
+    name: '商品属性',
+    short: '商品属性',
     desc: '三角洲行动账号的游戏资产与养成进度，填写越完整越容易促成交易。',
     fields: VERTICAL_ORDER.map(function (id) { return FIELDS[id]; })
   },

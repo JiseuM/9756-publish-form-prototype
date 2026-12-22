@@ -279,8 +279,13 @@ function autoShot() {
   return PUBLISH_FLOW.mode === 'xiaosuan' || PUBLISH_FLOW.mode === 'campId';
 }
 
+/* 后台配置：上传截图是否必填（仅由必填开关决定，与发布方式无关） */
+function mediaRequired() {
+  return typeof MEDIA_UPLOAD_REQUIRED === 'undefined' ? true : MEDIA_UPLOAD_REQUIRED;
+}
+
 function mediaDone() {
-  return autoShot() || state.media.length > 0;
+  return state.media.length > 0 || !mediaRequired();
 }
 
 /* 表单填写进度（0-100）：按当前可见字段与上传截图统计 */
@@ -306,9 +311,9 @@ function applyPublishWay(val) {
 
 /* ---------------- 前置授权与估价 ---------------- */
 
-/* 前置授权是否生效：游戏启用估价且当前为前置模式 */
+/* 前置授权是否生效：仅由类目授权时机决定（后置模式不生效）；是否开启估价只影响估价参考是否展示 */
 function preAuthOn() {
-  return typeof ESTIMATE_ENABLED !== 'undefined' && ESTIMATE_ENABLED && state.authMode !== 'post';
+  return state.authMode !== 'post';
 }
 
 /* 是否处于「已授权」锁定态（前置授权且授权完成后） */
@@ -439,8 +444,16 @@ function completeScanAuth() {
 function returnFromRolePicker() {
   const ctx = roleCtx;
   roleCtx = '';
-  if (ctx === 'aid') { openAidModal(); toast('请重新扫码登录'); return; }
-  if (ctx === 'scan') { openAuthWizard(); toast('请重新扫码授权'); return; }
+  if (ctx === 'aid') {
+    openAidModal();
+    toast(wayNeedsScan(state.values.publishWay) ? '请重新扫码授权' : '请修改营地ID后重新授权');
+    return;
+  }
+  if (ctx === 'scan') {
+    openAuthWizard();
+    toast('请重新扫码授权');
+    return;
+  }
   if (ctx === 'auth') {
     openAuthWizard();
     const input = $('#authCampId');
@@ -748,10 +761,10 @@ function mediaSamplesHtml() {
     { label: '干员与皮肤', accent: '#8a5cff' }
   ];
   return '<div class="media-samples">' +
-    '<p class="ms-title">示例参考：请按以下示例拍摄，保证画面清晰、信息完整</p>' +
+    '<p class="ms-title">' + esc(typeof MEDIA_SAMPLE_HINT === 'undefined' ? '示例参考：请按以下示例拍摄，保证画面清晰、信息完整' : MEDIA_SAMPLE_HINT) + '</p>' +
     '<div class="ms-list">' +
       list.map(function (s) {
-        return '<div class="media-sample" title="示例：' + s.label + '">' +
+        return '<div class="media-sample" data-act="sample-view" data-label="' + s.label + '" title="示例：' + s.label + '">' +
           '<img src="' + sampleShotDataUri(s.label, s.accent) + '" alt="' + s.label + '截图示例" />' +
           '<span>' + s.label + '</span></div>';
       }).join('') +
@@ -761,7 +774,7 @@ function mediaSamplesHtml() {
 
 function mediaHtml() {
   const auto = autoShot();
-  const required = (typeof MEDIA_UPLOAD_REQUIRED === 'undefined' ? true : MEDIA_UPLOAD_REQUIRED) && !auto;
+  const required = mediaRequired();
   const items = state.media.map(function (m) {
     return '<div class="media-item">' +
       '<img src="' + m.src + '" alt="' + esc(m.name) + '" />' +
@@ -770,10 +783,10 @@ function mediaHtml() {
     '</div>';
   }).join('');
 
-  const hint = '支持 JPG、JPEG、PNG，单张不超过 10M，最多 100 张' +
-    (required
-      ? '；请优先上传【特勤处】【总资产】截图，<b>清晰的截图可获得更高曝光</b>'
-      : '；已选择「' + esc(state.values.publishWay || '') + '」，平台验号将自动补充特勤处、总资产等关键页面截图，无需您手动上传，可继续上传补充');
+  const hint = (typeof MEDIA_FORMAT_HINT === 'undefined' ? '支持 JPG、JPEG、PNG，单张不超过 10M，最多 100 张' : MEDIA_FORMAT_HINT) +
+    (auto
+      ? '；已选择「' + esc(state.values.publishWay || '') + '」，平台验号将自动补充特勤处、总资产等关键页面截图，无需您手动上传，可继续上传补充'
+      : '；请优先上传【特勤处】【总资产】截图，<b>清晰的截图可获得更高曝光</b>');
 
   const selfBody =
     '<div class="media-grid">' + items +
@@ -833,9 +846,15 @@ function subPopHtml(f, parent, conf) {
   const store = state.values.subs[f.id] || {};
   const cur = store[parent];
   const curArr = single ? [String(cur == null ? '' : cur)] : (Array.isArray(cur) ? cur : []);
+
+  const many = conf.options.length > 12;
+  const expanded = !!(state.pop && state.pop.expanded);
+  const q = (state.pop && state.pop.q) || '';
+
   const btns = conf.options.map(function (o) {
     const on = curArr.indexOf(o) > -1;
-    return '<button type="button" class="tab" role="' + (single ? 'radio' : 'checkbox') + '" ' +
+    const hide = !!q && !on && String(o).toLowerCase().indexOf(q.toLowerCase()) === -1;
+    return '<button type="button" class="tab' + (hide ? ' is-hidden' : '') + '" role="' + (single ? 'radio' : 'checkbox') + '" ' +
       'aria-checked="' + on + '" data-act="sub" data-field="' + f.id + '" data-parent="' + esc(parent) + '" ' +
       'data-sub-type="' + (single ? 'single' : 'multi') + '" data-value="' + esc(o) + '">' + esc(o) + '</button>';
   }).join('');
@@ -844,21 +863,48 @@ function subPopHtml(f, parent, conf) {
       '<b>' + esc(parent) + '</b>' +
       '<span class="sub-pop-type">' + (single ? '单选' : '多选') + '</span>' +
     '</div>' +
-    '<div class="tabs sub-pop-tabs" role="' + (single ? 'radiogroup' : 'group') + '" aria-label="' + esc(conf.label) + '">' + btns + '</div>' +
+    (many ? '<input type="search" class="tabs-search sub-pop-search" placeholder="搜索选项" data-act="sub-search" value="' + esc(q) + '" aria-label="搜索选项" />' : '') +
+    '<div class="tabs sub-pop-tabs' + (many ? ' is-collapsible' : '') + (many && !expanded ? ' is-collapsed' : '') + '" role="' + (single ? 'radiogroup' : 'group') + '" aria-label="' + esc(conf.label) + '">' + btns + '</div>' +
+    (many ? '<div class="tabs-empty sub-pop-empty" hidden>未找到匹配选项</div>' : '') +
     '<div class="sub-pop-foot">' +
       '<button type="button" class="sub-clear" data-act="sub-clear" data-field="' + f.id + '" data-parent="' + esc(parent) + '">取消选择</button>' +
+      (many ? '<button type="button" class="sub-pop-more" data-act="sub-toggle">' + (expanded ? '收起' : '展开全部') + '</button>' : '') +
       '<button type="button" class="btn primary sm" data-act="sub-ok">确认</button>' +
     '</div>';
+}
+
+/* 子选项浮层：按搜索词过滤选项（已选项始终可见），搜索时自动展开 */
+function applySubPopFilter() {
+  const pop = $('#subPop');
+  if (!pop || !state.pop) return;
+  const q = String(state.pop.q || '').trim().toLowerCase();
+  const tabs = pop.querySelector('.sub-pop-tabs');
+  const empty = pop.querySelector('.sub-pop-empty');
+  let visible = 0;
+  if (tabs) {
+    const cur = (state.values.subs[state.pop.fieldId] || {})[state.pop.parent];
+    const picked = Array.isArray(cur) ? cur : (cur ? [String(cur)] : []);
+    $$('.tab', tabs).forEach(function (btn) {
+      const name = String(btn.getAttribute('data-value') || '').toLowerCase();
+      const on = picked.indexOf(btn.getAttribute('data-value')) > -1;
+      const hide = !!q && !on && name.indexOf(q) === -1;
+      btn.classList.toggle('is-hidden', hide);
+      if (!hide) visible++;
+    });
+    tabs.classList.toggle('is-searching', !!q);
+  }
+  if (empty) empty.hidden = !q || visible > 0;
 }
 
 function openSubPop(fieldId, parent, anchorEl) {
   const f = findField(fieldId);
   const conf = subConf(fieldId, parent);
   if (!f || !conf) return;
-  state.pop = { fieldId: fieldId, parent: parent, anchor: anchorEl };
+  state.pop = { fieldId: fieldId, parent: parent, anchor: anchorEl, expanded: false, q: '' };
   const pop = $('#subPop');
   pop.innerHTML = subPopHtml(f, parent, conf);
   pop.hidden = false;
+  applySubPopFilter();
   positionSubPop(anchorEl, pop);
 }
 
@@ -905,6 +951,7 @@ function refreshSubPop() {
   if (!f || !conf) { closeSubPop(); return; }
   const pop = $('#subPop');
   pop.innerHTML = subPopHtml(f, state.pop.parent, conf);
+  applySubPopFilter();
   positionSubPop(state.pop.anchor, pop);
 }
 
@@ -1019,7 +1066,7 @@ function filterTabs(input) {
   if (empty) empty.hidden = !q || visible > 0;
 }
 
-/* 卖家说：自动拼接垂直属性作为标题前缀，卖家留言合并为完整商品标题 */
+/* 卖家说：自动拼接商品属性作为标题前缀，卖家留言合并为完整商品标题 */
 function titlePartText(c) {
   const v = state.values[c.id];
   if (v == null || v === '') return '';
@@ -1121,9 +1168,10 @@ function fieldHtml(f, badge) {
   '</div>';
 }
 
-/* 价格下方展示平台估价参考：仅已授权且当前方式需要授权时展示，不自动填价 */
+/* 价格下方展示平台估价参考：仅该游戏开启估价、已授权且当前方式需要授权时展示，不自动填价 */
 function priceEstimateHtml() {
   if (!state.auth.done) return '';
+  if (typeof ESTIMATE_ENABLED === 'undefined' || !ESTIMATE_ENABLED) return '';
   if (typeof AUTH_REQUIRED_WAYS === 'undefined' || AUTH_REQUIRED_WAYS.indexOf(state.values.publishWay) === -1) return '';
   const n = Number(typeof ESTIMATE_VALUE === 'undefined' ? 0 : ESTIMATE_VALUE) || 0;
   const money = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -1173,6 +1221,19 @@ function priceCalcBody() {
     '<span class="calc-item is-key">预计到手<b>¥' + n.income.toFixed(2) + '</b></span>';
 }
 
+/* 价格校验文案：非数字、非正数或超出后台配置的允许区间时返回提示语，合规返回空串 */
+function priceCheckText(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (s === '') return '';
+  const n = Number(s);
+  if (!isFinite(n) || n <= 0) return '请输入大于 0 的商品价格';
+  const min = typeof PRICE_MIN === 'undefined' ? null : PRICE_MIN;
+  const max = typeof PRICE_MAX === 'undefined' ? null : PRICE_MAX;
+  if (min != null && n < min) return '价格不能低于 ¥' + min;
+  if (max != null && n > max) return '价格不能高于 ¥' + String(max).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return '';
+}
+
 /* ---------- 方案 A ---------- */
 
 function anchorListHtml() {
@@ -1212,7 +1273,6 @@ function sectionsHtml() {
             '</button>' +
           '</span>' +
         '</div>' +
-        '<p>' + g.desc + '</p>' +
       '</div>' +
       '<div class="section-body">' + body + '</div>' +
     '</section>';
@@ -1225,7 +1285,6 @@ function renderLayoutA() {
   return '<div class="layout-a">' +
     '<aside class="anchor-nav" aria-label="分区导航">' +
       '<div class="anchor-title">填写进度（已填 / 全部）</div>' + anchorHtml +
-      '<div class="anchor-tip"><b>需要帮助？</b>资产与特勤处截图越清晰，验号越快；价格可参考同类商品。</div>' +
     '</aside>' +
     '<div class="form-main">' + sectionsHtml() + '</div>' +
   '</div>';
@@ -1251,14 +1310,13 @@ function renderLayoutB() {
       ? groupFieldsHtml(g) + mediaHtml()
       : groupFieldsHtml(g) + (g.key === 'seller' ? moreHtml(g) : '');
     return '<div class="flat-group-head" data-anchor="' + g.key + '" id="section-' + g.key + '">' +
-        '<span class="bar"></span>' + g.name + '<span class="desc">' + g.desc + '</span>' +
+        '<span class="bar"></span>' + g.name +
       '</div>' + body;
   }).join('');
 
   return '<div class="layout-b">' +
     '<aside class="anchor-nav" aria-label="分区导航">' +
       '<div class="anchor-title">填写进度（已填 / 全部）</div>' + anchorListHtml() +
-      '<div class="anchor-tip"><b>需要帮助？</b>资产与特勤处截图越清晰，验号越快；价格可参考同类商品。</div>' +
     '</aside>' +
     '<div class="form-main"><div class="flat-card">' + flatGroups + '</div></div>' +
   '</div>';
@@ -1326,8 +1384,7 @@ function updateChrome() {
 
 function validate() {
   const errs = {};
-  const mediaRequired = (typeof MEDIA_UPLOAD_REQUIRED === 'undefined' ? true : MEDIA_UPLOAD_REQUIRED) && !autoShot();
-  if (mediaRequired && !mediaDone()) errs.media = '请至少上传 1 张商品截图';
+  if (!mediaDone()) errs.media = '请至少上传 1 张商品截图';
 
   requiredFields().forEach(function (f) {
     if (!isFilled(f)) errs[f.id] = errorText(f);
@@ -1351,10 +1408,8 @@ function validate() {
     });
   });
 
-  const price = Number(state.values.price);
-  if (state.values.price !== '' && (!isFinite(price) || price <= 0)) {
-    errs.price = '请输入大于 0 的商品价格';
-  }
+  const priceErr = priceCheckText(state.values.price);
+  if (priceErr) errs.price = priceErr;
 
   const phone = String(state.values.phone || '').trim();
   if (phone && !/^1\d{10}$/.test(phone)) errs.phone = '请输入正确的 11 位手机号';
@@ -1496,16 +1551,16 @@ function openAidModal() {
   const lead = $('#aidLead');
   if (way === 'WeGame扫码发布') {
     if (title) title.textContent = 'WeGame 扫码授权验号';
-    if (lead) lead.textContent = '发布前需使用 WeGame 扫码登录所售账号，平台自动完成截图与垂直属性识别，结果回填到表单隐藏字段。';
+    if (lead) lead.textContent = '发布前需使用 WeGame 扫码登录所售账号，平台自动完成截图与商品属性识别，结果回填到表单隐藏字段。';
   } else if (way === '营地扫码发布' || way === '营地扫码+小算渠道') {
     if (title) title.textContent = '扫码登录验号';
-    if (lead) lead.textContent = '发布前需使用手机扫码登录所售账号，平台自动完成截图与垂直属性识别，结果回填到表单隐藏字段。';
+    if (lead) lead.textContent = '发布前需使用手机扫码登录所售账号，平台自动完成截图与商品属性识别，结果回填到表单隐藏字段。';
   } else if (way === '新快捷发布' || way === '营地ID+小算渠道') {
     if (title) title.textContent = '新快捷发布 · 授权验号';
-    if (lead) lead.textContent = '新快捷发布需授权平台使用表单内填写的账号密码登录游戏，自动完成截图与垂直属性识别，结果回填到表单隐藏字段。';
+    if (lead) lead.textContent = '新快捷发布需授权平台使用表单内填写的账号密码登录游戏，自动完成截图与商品属性识别，结果回填到表单隐藏字段。';
   } else {
     if (title) title.textContent = '授权小算完成验号';
-    if (lead) lead.textContent = '发布前需授权小算（合作方）使用表单内填写的账号密码登录游戏，自动完成截图与垂直属性识别，结果回填到表单隐藏字段。';
+    if (lead) lead.textContent = '发布前需授权小算（合作方）使用表单内填写的账号密码登录游戏，自动完成截图与商品属性识别，结果回填到表单隐藏字段。';
   }
   /* 扫码类方式：展示二维码面板，隐藏账号说明与「同意授权」 */
   const scan = wayNeedsScan(way);
@@ -2388,6 +2443,18 @@ document.addEventListener('click', function (e) {
     return;
   }
 
+  /* 子选项浮层：展开全部 / 收起 */
+  const subToggle = t.closest('[data-act="sub-toggle"]');
+  if (subToggle) {
+    if (state.pop) {
+      state.pop.expanded = !state.pop.expanded;
+      const tabs = $('#subPop .sub-pop-tabs');
+      if (tabs) tabs.classList.toggle('is-collapsed', !state.pop.expanded);
+      subToggle.textContent = state.pop.expanded ? '收起' : '展开全部';
+    }
+    return;
+  }
+
   const sub = t.closest('[data-act="sub"]');
   if (sub) {
     const id = sub.getAttribute('data-field');
@@ -2436,6 +2503,25 @@ document.addEventListener('click', function (e) {
     state.media = state.media.filter(function (m) { return m.id !== id; });
     delete state.errors.media;
     render();
+    return;
+  }
+
+  /* 点击示例图查看大图 */
+  const sample = t.closest('[data-act="sample-view"]');
+  if (sample) {
+    const img = sample.querySelector('img');
+    const viewer = $('#imgViewer');
+    if (img && viewer) {
+      $('#imgViewerImg').src = img.src;
+      $('#imgViewerImg').alt = img.alt;
+      $('#imgViewerCap').textContent = '示例：' + (sample.getAttribute('data-label') || '');
+      viewer.hidden = false;
+    }
+    return;
+  }
+
+  if (t.closest('#imgViewerClose') || t.id === 'imgViewer') {
+    $('#imgViewer').hidden = true;
     return;
   }
 
@@ -2718,6 +2804,13 @@ document.addEventListener('input', function (e) {
     return;
   }
 
+  const subSearch = e.target.closest('[data-act="sub-search"]');
+  if (subSearch) {
+    if (state.pop) state.pop.q = subSearch.value;
+    applySubPopFilter();
+    return;
+  }
+
   const search = e.target.closest('[data-act="search"]');
   if (search) {
     filterTabs(search);
@@ -2730,6 +2823,20 @@ document.addEventListener('input', function (e) {
   state.values[id] = input.value;
   if (state.errors[id]) clearError(id);
   updateChrome();
+});
+
+/* 价格失焦校验：不符合后台配置的允许区间时，字段下方即时提示 */
+document.addEventListener('focusout', function (e) {
+  const input = e.target.closest ? e.target.closest('[data-act="input"][data-field="price"]') : null;
+  if (!input) return;
+  state.values.price = input.value;
+  const msg = priceCheckText(input.value);
+  if (msg) state.errors.price = msg; else delete state.errors.price;
+  const field = $('#field-price');
+  if (!field) return;
+  field.classList.toggle('has-error', !!msg);
+  const errEl = field.querySelector('.field-error');
+  if (errEl) errEl.textContent = msg || errorText(findField('price'));
 });
 
 document.addEventListener('change', function (e) {
@@ -2781,7 +2888,7 @@ document.addEventListener('change', function (e) {
   if (e.target.id === 'titleConcat') {
     state.titleConcat = e.target.checked;
     updateChrome();
-    toast(e.target.checked ? '后台已配置垂直属性拼接标题' : '后台已关闭垂直属性拼接，标题只展示卖家留言');
+    toast(e.target.checked ? '后台已配置商品属性拼接标题' : '后台已关闭商品属性拼接，标题只展示卖家留言');
     return;
   }
 

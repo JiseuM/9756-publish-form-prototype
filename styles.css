@@ -332,9 +332,6 @@ h1 { font-size: 18px; line-height: 1.3; display: flex; align-items: center; gap:
 .anchor-link.is-active i { background: var(--brand); }
 .anchor-link .cnt { margin-left: auto; font-size: 11px; color: var(--ink-4); }
 .anchor-link.is-active .cnt { color: var(--brand); }
-.anchor-tip { margin-top: 14px; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 10px; font-size: 12px; color: var(--ink-3); }
-.anchor-tip b { display: block; color: var(--ink-2); margin-bottom: 4px; }
-
 /* ---------- 方案 C：顶部横向目录 ---------- */
 .layout-c { display: block; }
 .anchor-h {
@@ -379,7 +376,6 @@ h1 { font-size: 18px; line-height: 1.3; display: flex; align-items: center; gap:
 .section-title h2 { font-size: 15px; }
 .section-title .cnt { margin-left: 0; font-size: 12px; color: var(--ink-4); }
 .section-meta { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; }
-.section-head p { font-size: 12.5px; color: var(--ink-3); margin-top: 4px; }
 .section-body { padding: 6px 20px 14px; }
 
 /* 素材卡：发布方式下方的上传截图（与字段左对齐同栏） */
@@ -500,7 +496,7 @@ h1 { font-size: 18px; line-height: 1.3; display: flex; align-items: center; gap:
 }
 .control.money { max-width: 320px; }
 
-/* 卖家说：留言输入 + 后台配置的垂直属性拼接预览 */
+/* 卖家说：留言输入 + 后台配置的商品属性拼接预览 */
 .title-field { display: flex; flex-direction: column; gap: 8px; }
 .title-input-wrap { position: relative; }
 .title-input-wrap input {
@@ -627,6 +623,14 @@ h1 { font-size: 18px; line-height: 1.3; display: flex; align-items: center; gap:
   display: flex; align-items: center; justify-content: space-between;
   margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-2);
 }
+.sub-pop-search { width: 100%; margin-bottom: 10px; }
+.sub-pop-tabs.is-collapsible.is-collapsed { max-height: 76px; overflow: hidden; }
+.sub-pop-tabs.is-collapsible.is-searching { max-height: none; overflow: visible; }
+.sub-pop-more {
+  padding: 0; background: none; border: 0; cursor: pointer;
+  font-size: 12.5px; color: var(--brand);
+}
+.sub-pop-more:hover { text-decoration: underline; }
 .sub-clear {
   border: 0; background: none; cursor: pointer;
   font-size: 12px; color: var(--ink-3); padding: 4px 2px;
@@ -678,7 +682,6 @@ h1 { font-size: 18px; line-height: 1.3; display: flex; align-items: center; gap:
   scroll-margin-top: 122px;
 }
 .flat-group-head .bar { width: 3px; height: 14px; border-radius: 2px; background: var(--brand); }
-.flat-group-head .desc { font-size: 11.5px; font-weight: 400; color: var(--ink-4); margin-left: 2px; }
 .flat-card .field { padding: 12px 0; }
 .type-badge {
   font-size: 10.5px; font-weight: 400; color: var(--ink-3);
@@ -770,7 +773,7 @@ h1 { font-size: 18px; line-height: 1.3; display: flex; align-items: center; gap:
   position: fixed; left: 50%; top: 84px; transform: translate(-50%, -12px);
   background: rgba(20, 26, 38, .94); color: #fff;
   padding: 10px 18px; border-radius: 8px; font-size: 13px;
-  opacity: 0; pointer-events: none; transition: all .2s; z-index: 60;
+  opacity: 0; pointer-events: none; transition: all .2s; z-index: 90;
   max-width: 80vw;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -800,6 +803,18 @@ h1 { font-size: 18px; line-height: 1.3; display: flex; align-items: center; gap:
 .modal-tip { font-size: 11.5px; color: var(--ink-4); margin-top: 12px; }
 .modal-foot { padding: 0 20px 18px; display: flex; justify-content: center; }
 .modal-foot .btn { min-width: 140px; }
+
+/* 示例图大图预览（复用 modal-veil 遮罩） */
+.img-viewer { position: relative; max-width: min(680px, 88vw); }
+.img-viewer img {
+  display: block; width: 100%; max-height: 68vh; object-fit: contain;
+  border: 1px solid rgba(255, 255, 255, .24); border-radius: 10px; background: #fff;
+}
+.img-viewer-cap { margin: 12px 0 0; text-align: center; font-size: 13px; color: #fff; }
+.img-viewer-x {
+  position: absolute; top: -34px; right: 0;
+  border: 0; background: none; font-size: 24px; line-height: 1; color: #fff; cursor: pointer;
+}
 
 /* ---------- 切换发布方式确认 ---------- */
 .ws-path {
@@ -976,7 +991,7 @@ h1 { font-size: 18px; line-height: 1.3; display: flex; align-items: center; gap:
   .layout-a { grid-template-columns: 1fr; }
   .layout-b { grid-template-columns: 1fr; }
   .anchor-nav { position: static; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-  .anchor-title, .anchor-tip { display: none; }
+  .anchor-title { display: none; }
   .anchor-h-label { display: none; }
   .anchor-link { width: auto; white-space: nowrap; background: #fff; border: 1px solid var(--line); }
   .anchor-link .cnt { display: none; }
