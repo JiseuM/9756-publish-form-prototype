@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7881 发布表单 UI 改造 · 验收清单</title>
+<style>
+:root{
+  --brand:#ff4d2a; --brand-deep:#e03a18; --brand-soft:#fff2ee; --brand-line:#ffd3c6;
+  --ink:#1a1f2b; --ink2:#4b5566; --ink3:#7a8496; --line:#e7eaf0; --bg:#f3f5f9;
+  --ok:#14a06b; --ok-soft:#eaf8f1; --danger:#e5484d; --danger-soft:#fff0f0;
+  --radius:12px; --shadow:0 8px 24px rgba(20,28,45,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);padding:0 0 80px;
+  font:14px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+
+/* ---------- 头部 ---------- */
+.hero{background:linear-gradient(135deg,#20242e,#2c3140 55%,#4a2c22);color:#fff;padding:34px 0 30px}
+.hero .wrap{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between}
+.hero h1{margin:0;font-size:23px;letter-spacing:.5px;display:flex;align-items:center;gap:10px}
+.hero h1 .tag{font-size:11px;font-weight:500;color:var(--brand);background:rgba(255,77,42,.12);
+  border:1px solid rgba(255,77,42,.4);padding:2px 8px;border-radius:6px;letter-spacing:1px}
+.hero p{margin:8px 0 0;color:#c8cdd8;font-size:13px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 22px;
+  margin-top:18px;padding:14px 18px;background:rgba(255,255,255,.06);border-radius:10px;font-size:12.5px}
+.meta div{color:#aab1c0}
+.meta b{color:#fff;font-weight:600;margin-right:8px}
+.meta a{color:#ffb3a3}
+
+/* ---------- 工具栏 ---------- */
+.toolbar{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);box-shadow:0 6px 18px rgba(20,28,45,.04)}
+.toolbar .wrap{display:flex;align-items:center;gap:16px;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
+.stat{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--ink2);min-width:0}
+.stat b{font-size:15px;color:var(--ink)}
+.stat .n-pass{color:var(--ok)} .stat .n-fail{color:var(--danger)} .stat .n-na{color:var(--ink3)}
+.bar{flex:1 1 140px;height:8px;background:#edf0f5;border-radius:99px;overflow:hidden;min-width:120px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8a5c,#ff4d2a);border-radius:99px;transition:width .25s}
+.ops{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+.btn{height:32px;padding:0 14px;border-radius:8px;border:1px solid #dfe3ea;background:#fff;
+  font-size:12.5px;color:var(--ink2);cursor:pointer;transition:all .15s}
+.btn:hover{border-color:var(--brand-line);color:var(--brand);background:var(--brand-soft)}
+.btn.primary{background:linear-gradient(135deg,#ff6a3d,#ff3d1a);border-color:transparent;color:#fff;font-weight:600}
+.btn.primary:hover{filter:brightness(1.05);color:#fff}
+select.btn{padding-right:8px}
+
+/* ---------- 模块导航 ---------- */
+.chips{margin:16px auto 4px;display:flex;flex-wrap:wrap;gap:8px}
+.chips a{font-size:12px;color:var(--ink2);background:#fff;border:1px solid var(--line);
+  padding:4px 11px;border-radius:99px;text-decoration:none;transition:all .15s}
+.chips a:hover{color:var(--brand);border-color:var(--brand-line);background:var(--brand-soft)}
+
+/* ---------- 使用说明 ---------- */
+.guide{margin:14px auto;background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px 20px;box-shadow:var(--shadow)}
+.guide h3{margin:0 0 8px;font-size:14px;color:var(--ink)}
+.guide ol{margin:0;padding-left:20px;color:var(--ink2);font-size:13px}
+.guide li{margin:3px 0}
+.guide code{background:#f4f5f8;border-radius:4px;padding:1px 6px;font-size:12px;color:var(--brand-deep)}
+
+/* ---------- 模块 ---------- */
+details.sec{margin:14px auto;background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden}
+details.sec summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;
+  padding:15px 20px;user-select:none}
+details.sec summary::-webkit-details-marker{display:none}
+.sec-no{flex:0 0 auto;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+  background:var(--brand-soft);color:var(--brand);font-weight:700;font-size:14px;border:1px solid var(--brand-line)}
+.sec-tt{flex:1 1 auto;min-width:0}
+.sec-tt b{font-size:15.5px}
+.sec-tt span{display:block;font-size:12px;color:var(--ink3);margin-top:1px}
+.sec-chip{flex:0 0 auto;font-size:12px;color:var(--ink3);background:#f4f5f8;border-radius:99px;padding:3px 11px}
+.sec-chip.done{background:var(--ok-soft);color:var(--ok)}
+.sec-caret{flex:0 0 auto;color:var(--ink3);transition:transform .2s;font-size:12px}
+details[open] .sec-caret{transform:rotate(180deg)}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:11px 14px;border-top:1px solid var(--line);vertical-align:top;text-align:left}
+thead th{background:#f8f9fc;font-size:12px;color:var(--ink3);font-weight:600;white-space:nowrap;
+  border-top:0;position:sticky;top:57px;z-index:2}
+.c-id{width:64px;color:var(--ink3);font-weight:600;white-space:nowrap}
+.c-point{width:17%}
+.c-point b{font-size:13px;font-weight:600}
+.c-steps{width:24%;color:var(--ink2)}
+.c-expect{width:26%}
+.c-expect::before{content:'预期：';color:var(--brand);font-weight:600}
+.c-verdict{width:92px;white-space:nowrap}
+.c-verdict label{display:block;margin:2px 0;font-size:12px;color:var(--ink2);cursor:pointer}
+.c-verdict input{accent-color:var(--brand);margin-right:5px;vertical-align:-1.5px}
+.c-note{width:15%}
+.c-note input{width:100%;border:1px solid #e5e9f0;border-radius:7px;padding:6px 9px;font-size:12.5px;
+  font-family:inherit;color:var(--ink);background:#fff;outline:none;transition:border-color .15s}
+.c-note input:focus{border-color:var(--brand-line);box-shadow:0 0 0 3px rgba(255,77,42,.08)}
+
+tr[data-verdict="pass"]{background:linear-gradient(90deg,var(--ok-soft),transparent 70%)}
+tr[data-verdict="pass"] .c-id{color:var(--ok)}
+tr[data-verdict="fail"]{background:linear-gradient(90deg,var(--danger-soft),transparent 70%)}
+tr[data-verdict="fail"] .c-id{color:var(--danger)}
+tr[data-verdict="na"]{opacity:.55}
+
+.foot{margin:26px auto;color:var(--ink3);font-size:12px;text-align:center}
+.foot b{color:var(--ink2)}
+
+/* ---------- 打印 ---------- */
+@media print{
+  body{background:#fff;padding:0}
+  .toolbar,.chips,.ops,.guide .btns{display:none!important}
+  details.sec{box-shadow:none;border:1px solid #ccc;break-inside:avoid;margin:10px 0}
+  thead th{position:static}
+  .hero{background:#fff;color:#000;padding:16px 0}
+  .hero p,.meta{color:#333}
+  .meta{background:#f5f5f5}
+  .meta div{color:#333} .meta b{color:#000}
+  .c-note input{border:0;border-bottom:1px solid #bbb;border-radius:0;padding:2px 0}
+  tr[data-verdict="pass"],tr[data-verdict="fail"]{background:#fff}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>7881 发布表单 UI 改造 · 验收清单 <span class="tag">UAT</span></h1>
+      <p>前台发布表单 / 后台发布配置 · 交互与样式逐项验收，共 <b id="hTotal">--</b> 项</p>
+      <div class="meta">
+        <div><b>验收范围</b>PC 前台发布表单 + 后台发布配置</div>
+        <div><b>对照原型</b><a href="http://127.0.0.1:8770/7881-%E5%8F%91%E5%B8%83%E8%A1%A8%E5%8D%95%E4%BC%98%E5%8C%96%E5%8E%9F%E5%9E%8B/index.html" target="_blank">发布表单优化原型</a></div>
+        <div><b>原型版本</b>styles 20261222u · mock 20261222i · app 20261222p</div>
+        <div><b>验收环境</b>预发 / 生产（上线后回归）</div>
+        <div><b>验收人</b>＿＿＿＿＿＿</div>
+        <div><b>验收日期</b>＿＿＿＿＿＿</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="wrap">
+    <div class="stat">
+      <span>总进度</span><b id="sDone">0</b><span>/ <span id="sTotal">0</span> 项</span>
+      <span class="n-pass">通过 <b id="sPass">0</b></span>
+      <span class="n-fail">不通过 <b id="sFail">0</b></span>
+      <span class="n-na">不适用 <b id="sNa">0</b></span>
+    </div>
+    <div class="bar"><i id="sBar"></i></div>
+    <div class="ops">
+      <select class="btn" id="filter">
+        <option value="all">显示：全部</option>
+        <option value="pending">仅待验收</option>
+        <option value="pass">仅通过</option>
+        <option value="fail">仅不通过</option>
+      </select>
+      <button class="btn" id="btnExpand">展开全部</button>
+      <button class="btn" id="btnCollapse">收起全部</button>
+      <button class="btn" id="btnReset">重置</button>
+      <button class="btn primary" id="btnPrint">打印 / 导出 PDF</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <nav class="chips" id="chips"></nav>
+
+  <section class="guide">
+    <h3>使用说明</h3>
+    <ol>
+      <li>逐项按「操作步骤」执行，对照「预期结果」在结论列勾选 <code>通过 / 不通过 / 不适用</code>；备注列记录问题描述或截图编号。</li>
+      <li>勾选与备注自动保存在本机浏览器（localStorage），关闭页面后不丢失；更换设备 / 浏览器不保留，重要结论请及时打印留档。</li>
+      <li>「前台表单」模块（一~九）在预发环境逐项操作；「后台配置」模块（十~十二）需在后台修改对应配置后回到前台验证生效。</li>
+      <li>本清单基于优化原型整理，线上验收时以实际后台能力为准；涉及产品口径的开放项（如刷新保留策略）已在条目中标注，需在验收前明确。</li>
+      <li>打印 / 导出 PDF 会自动展开全部模块并隐藏操作按钮，可直接归档给研发与测试。</li>
+    </ol>
+  </section>
+
+  <main id="list"></main>
+
+  <p class="foot">验收结论以本清单 + 备注问题单为准 · 全部「通过」或「不适用」且无遗留问题单方视为 <b>验收通过</b></p>
+</div>
+
+<script>
+/* ===================== 验收数据 ===================== */
+const SECTIONS = [
+{
+  id: 'A', name: '一、页面框架与全局样式',
+  tip: '进入发布表单页（选择游戏 → 发布商品），检查页面骨架与全局行为。',
+  items: [
+    { id:'A-01', point:'资源版本与缓存', steps:'清空缓存（或强制刷新）后打开发布表单页，Network 面板查看静态资源请求', expect:'styles.css / mock.js / app.js 均为上线版本号，无 404，样式为最新版' },
+    { id:'A-02', point:'吸顶区信息完整', steps:'进入发布表单页', expect:'游戏封面、名称、类目标签、区服/运营商信息完整展示，与后台配置一致' },
+    { id:'A-03', point:'吸顶吸附效果', steps:'向下滚动页面再滚回顶部', expect:'游戏信息吸顶区固定于顶部并出现投影；滚回顶部后投影消失' },
+    { id:'A-04', point:'发布提示条', steps:'后台配置提示语时进入表单，点击「详情」；再验证后台未配置时', expect:'已配置时提示条展示且可展开/收起详情；未配置时提示条整体不占位' },
+    { id:'A-05', point:'分区目录导航', steps:'观察目录样式；滚动表单；点击任一目录项；滚动至页面最底部', expect:'目录为极简样式；滚动时高亮随分区联动；点击平滑滚动定位；到底时末尾分区高亮' },
+    { id:'A-06', point:'分区展示顺序', steps:'查看前台各分区排列', expect:'分区顺序为固定设计（发布方式 → 商品属性 → 交易信息 → 账号信息 → 卖家信息）；本期暂不支持后台配置修改' },
+    { id:'A-07', point:'底部操作栏 · 吸底', steps:'在表单中部滚动浏览，修改价格', expect:'操作栏固定视口底部，展示价格、服务费、预计到手，随价格实时更新' },
+    { id:'A-08', point:'底部操作栏 · 脱离吸底', steps:'滚动至表单末尾（页脚进入视口）再向上滚动', expect:'到末尾时操作栏取消吸底、顺排至表单底部，与页脚留有间距不紧贴；上滚后恢复吸底' },
+    { id:'A-09', point:'页脚展示', steps:'滚动至页面底部', expect:'页脚导航、备案信息完整展示，与操作栏/表单无重叠遮挡' },
+    { id:'A-10', point:'Toast 提示', steps:'触发任一 toast 提示（如操作成功、绑定成功类）', expect:'toast 层级最高（弹窗打开时也浮于弹窗上方），错误为红底白字，约 2.4 秒自动消失' },
+    { id:'A-11', point:'主流分辨率', steps:'分别在 1280 / 1440 / 1920 宽度下查看', expect:'表单容器居中、无横向滚动条、布局不错乱' },
+    { id:'A-12', point:'整体读版', steps:'通览整个表单页', expect:'分区标题、说明、字段排列整齐，无错位、溢出、重叠' },
+  ]
+},
+{
+  id: 'B', name: '二、发布方式与授权流程',
+  tip: '覆盖发布方式选项卡、营地ID/营地扫码授权、报错与教程、估价联动。',
+  items: [
+    { id:'B-01', point:'选项卡单行展示', steps:'查看发布方式字段', expect:'各方式选项卡在一行内平铺，不换行、不溢出' },
+    { id:'B-02', point:'选项卡内说明文案', steps:'观察各选项卡说明；后台将某方式说明置空', expect:'已配置说明的展示在选项卡内（最多两行截断）；置空的方式不展示说明且高度自适应' },
+    { id:'B-03', point:'可选项来源与数量', steps:'对照后台该游戏的发布方式配置', expect:'可选项与顺序与配置一致；同一运营商最多 2 个配置方式；允许跳过营地时补「普通发布」，合计最多 3 个' },
+    { id:'B-04', point:'默认后置授权', steps:'进入表单观察是否弹窗；点击「确认发布」', expect:'进入表单不主动弹授权弹窗，点确认发布后才按所选方式触发授权/查询流程' },
+    { id:'B-05', point:'切换方式二次确认', steps:'表单填写超过 20% 后切换发布方式', expect:'弹出二次确认并说明影响；确认后清空方式相关内容、保留其余已填内容；取消则不变化' },
+    { id:'B-06', point:'营地ID展示条件', steps:'切换不同发布方式查看账号信息区', expect:'仅营地ID类方式展示营地ID字段，其余方式不展示' },
+    { id:'B-07', point:'营地ID失焦自检', steps:'在营地ID输入框粘贴含字母/符号的内容后失焦', expect:'非数字字符自动清除，仅保留数字' },
+    { id:'B-08', point:'角色查询与选择', steps:'营地ID方式发起查询', expect:'展示查询到的角色列表，选择角色后继续后续流程' },
+    { id:'B-09', point:'营地ID · 提示与教程', steps:'打开营地ID授权弹窗', expect:'弹窗内展示提示语与图文/视频教程竖排封面卡' },
+    { id:'B-10', point:'营地扫码 · 样式一致', steps:'打开营地扫码授权弹窗', expect:'同样展示提示语与教程封面卡，样式、布局与营地ID一致' },
+    { id:'B-11', point:'授权报错形式', steps:'对照后台报错引导配置，分别验证不同配置下的授权/查询失败', expect:'报错形式与后台报错引导配置一致（toast / 弹窗提示等）；配置为 toast 时层级最高、位于弹窗区域上方' },
+    { id:'B-12', point:'授权后字段状态', steps:'完成营地ID/营地扫码授权后回看表单', expect:'表单内不再展示营地ID字段；游戏账号/密码为空且允许编辑' },
+    { id:'B-13', point:'授权锁定与切换', steps:'授权完成后查看发布方式区', expect:'选项卡禁用锁定并提供「切换发布方式」入口；切换后授权与估价清空、重新进入授权' },
+    { id:'B-14', point:'授权后估价参考', steps:'授权完成后查看价格区；未授权或选无需授权方式时对比', expect:'授权后展示「平台估价参考」与灰色括号说明；未授权或无需授权方式不展示' },
+  ]
+},
+{
+  id: 'C', name: '三、商品属性区',
+  tip: '字段渲染、单选/多选/子选项、搜索、选项数量与联动。',
+  items: [
+    { id:'C-01', point:'字段顺序', steps:'对照后台字段配置检查商品属性区', expect:'字段展示顺序与后台配置一致' },
+    { id:'C-02', point:'必填标识', steps:'查看各字段标签与占位文案', expect:'必填字段标签带红色星号；选填字段无星号即可，占位文案无需注明（选填）' },
+    { id:'C-03', point:'单选项卡（tabs）', steps:'点选仓库等级、行动等级等单选字段', expect:'点选即选中、单选互斥，选中态高亮正确' },
+    { id:'C-04', point:'多选项卡（multi）', steps:'勾选/取消多选字段；单独点选「无」再选其他项', expect:'可多选切换；「无」与其他选项互斥（选「无」清空其余，选其他清除「无」）' },
+    { id:'C-05', point:'选项搜索', steps:'在干员皮肤/典藏外观/近战武器搜索框输入关键词后清空', expect:'列表按关键词过滤；清空后恢复全部选项' },
+    { id:'C-06', point:'干员皮肤选项数', steps:'展开干员皮肤全部选项', expect:'共 30 个选项（含「无」），已选计数正确' },
+    { id:'C-07', point:'典藏外观选项数', steps:'展开典藏外观全部选项', expect:'共 30 个选项（含「无」），已选计数正确' },
+    { id:'C-08', point:'子选项 · 单选必选', steps:'勾选「红狼-蚀金玫瑰」', expect:'弹出「款式」单选浮层，未选子项点确定提示必选且父项不显示选中态' },
+    { id:'C-09', point:'子选项 · 多选', steps:'勾选「蛊-能天使·午夜邮差」选择多个子项后确定', expect:'浮层为多选，确定后父项展示已选子项汇总' },
+    { id:'C-10', point:'浮层定位与关闭', steps:'分别在页面上/中/下部触发子选项浮层；点击页面空白处或滚动', expect:'浮层默认展示在锚点下方、空间不足时改为上方；点击外部或滚动自动关闭' },
+    { id:'C-11', point:'卖家说', steps:'在卖家说输入内容并观察字数统计', expect:'字数统计实时更新，超长截断，拼接属性按后台配置参与标题拼接' },
+    { id:'C-12', point:'标题实时预览', steps:'修改卖家说与参与拼接的属性', expect:'标题预览实时更新为拼接后的完整商品标题' },
+    { id:'C-13', point:'账号来源联动', steps:'账号来源选「二手购入」→ 选购入渠道「交易平台」→ 改回其他来源', expect:'联动展示购入凭证/购入渠道；再联动展示交易平台名称；条件不满足时隐藏并清空其值' },
+  ]
+},
+{
+  id: 'D', name: '四、交易信息区',
+  tip: '价格、计算条、增值服务与估价参考。',
+  items: [
+    { id:'D-01', point:'价格输入', steps:'在「卖多少钱」输入金额', expect:'金额正常展示，无异常字符' },
+    { id:'D-02', point:'价格区间校验', steps:'输入超出允许区间的价格后失焦；修正回区间内', expect:'失焦即在字段下方提示区间错误；修正后提示自动消失' },
+    { id:'D-03', point:'计算条位置', steps:'查看服务费/预计到手计算条', expect:'计算条紧跟「卖多少钱」输入框下方，位于增值服务字段之前' },
+    { id:'D-04', point:'计算条数值', steps:'修改价格；清空价格', expect:'按 5% 费率实时更新服务费与预计到手；清空时为 ¥0' },
+    { id:'D-05', point:'增值服务字段', steps:'查看「增值服务」字段并尝试不勾选直接提交', expect:'位于卖多少钱之后，仅一个复选项「支持人脸包赔」，默认不选、非必填，不勾选不影响提交' },
+    { id:'D-06', point:'估价参考展示', steps:'授权后查看价格区（对照 B-14）', expect:'展示平台估价参考，括号内说明为灰色小字' },
+    { id:'D-07', point:'服务费规则链接', steps:'点击提示语中「查看服务费规则」', expect:'链接可点击并正确跳转规则页' },
+  ]
+},
+{
+  id: 'E', name: '五、账号信息区',
+  tip: '游戏账号、密码与营地ID的展示与校验。',
+  items: [
+    { id:'E-01', point:'游戏账号必填', steps:'账号留空提交', expect:'提示「请输入游戏账号」并阻止提交' },
+    { id:'E-02', point:'密码显隐切换', steps:'输入密码后点击显隐切换', expect:'默认密文展示，可切换明文/密文，切换不丢值' },
+    { id:'E-03', point:'营地ID展示条件', steps:'切换发布方式查看账号信息区', expect:'仅营地ID类方式展示，其余方式隐藏（同 B-06，此处核对字段区视角）' },
+    { id:'E-04', point:'授权后营地ID隐藏', steps:'完成前置授权后查看账号信息区', expect:'营地ID字段不再展示（同 B-12）' },
+    { id:'E-05', point:'提示语与链接', steps:'查看账号/密码字段下方提示语', expect:'提示语与「查看账号发布规范」等链接展示正确' },
+  ]
+},
+{
+  id: 'F', name: '六、卖家信息与更多信息（本期重点）',
+  tip: '更多信息字段重构 + 交易暗码联动 + 资金转移到银行卡提醒，为本期核心改动。',
+  items: [
+    { id:'F-01', point:'联系手机校验', steps:'留空或输入非 11 位手机号提交', expect:'提示「请输入 11 位手机号」并阻止提交' },
+    { id:'F-02', point:'联系 QQ 选填', steps:'QQ 留空提交', expect:'不影响提交' },
+    { id:'F-03', point:'方便交易时间', steps:'选择各时间段；选「自定义」设置起止时间', expect:'选项卡必选；「自定义」弹出时间选择，开始≠结束校验，确定后回显时间' },
+    { id:'F-04', point:'更多信息折叠区', steps:'展开/收起更多信息', expect:'默认收起；含必填项时展示「含必填」标注；展开收起动画正常' },
+    { id:'F-05', point:'旧字段已删除', steps:'展开更多信息查看字段列表', expect:'不再有联系微信/备用手机/卖家备注；「方便交易时间」保留' },
+    { id:'F-06', point:'指定买家购买 · 默认', steps:'展开更多信息查看', expect:'默认「否」，提示语「指定买家购买商品有效期为 30 分钟」展示' },
+    { id:'F-07', point:'交易暗码联动', steps:'指定买家购买选「是」→ 留空暗码提交 → 切回「否」', expect:'选「是」展示「交易暗码」必填，未填拦截提交；切回「否」暗码隐藏且值清空' },
+    { id:'F-08', point:'是否接受议价', steps:'查看默认值与提示语', expect:'默认「接受」，提示语「开启议价，商品更容易出售哦~」' },
+    { id:'F-09', point:'是否接受回收', steps:'查看默认值', expect:'默认「是」' },
+    { id:'F-10', point:'商品有效期下拉', steps:'展开下拉并查看默认值', expect:'为下拉控件，选项 1/3/7/15/20/30 天，默认「20天」' },
+    { id:'F-11', point:'发布范围', steps:'查看默认值与提示语', expect:'默认「所有销售渠道」，渠道同步提示语完整展示' },
+    { id:'F-12', point:'资金转移到 · 可选中', steps:'选「银行卡」', expect:'默认「7881账户」；选「银行卡」可正常选中，无拦截、无 toast' },
+    { id:'F-13', point:'资金转移到 · 未绑卡提醒', steps:'未绑卡时选银行卡 → 点「去绑定银行卡」完成绑定 → 再次选银行卡', expect:'选中后选项下方展示行内提醒「您未设置提现账户…」+ 绑定入口；绑定成功后 toast 提示、提醒消失、银行卡保持选中；已绑定后无提醒' },
+    { id:'F-14', point:'绑定银行卡弹窗校验', steps:'姓名留空提交；卡号输入非数字/位数错误；点取消或关闭', expect:'姓名必填、卡号 12~19 位数字校验，错误行内提示；取消/关闭不改变绑定状态' },
+  ]
+},
+{
+  id: 'G', name: '七、截图上传',
+  tip: '上传必填开关、提示文案与图片管理。',
+  items: [
+    { id:'G-01', point:'上传必填开关', steps:'后台开关开启时不上传截图提交；再关闭开关验证', expect:'开启时提示「请至少上传 1 张商品截图」；关闭时不校验' },
+    { id:'G-02', point:'格式提示文案', steps:'查看上传区提示', expect:'展示后台配置的格式提示（格式/大小/张数上限）' },
+    { id:'G-03', point:'示例参考', steps:'查看示例参考区', expect:'展示示例提示与示例图，文案由后台配置' },
+    { id:'G-04', point:'上传/预览/删除', steps:'上传图片、点击放大预览、删除', expect:'可正常上传、网格预览、放大查看、删除后计数同步' },
+    { id:'G-05', point:'验号方式自动补图', steps:'选择验号类发布方式查看截图区提示', expect:'按产品口径展示自动补图说明；截图必填开关独立生效（口径开放项，备注记录结论）' },
+    { id:'G-06', point:'张数上限', steps:'上传达到上限后再查看上传入口', expect:'达到上限后入口隐藏或提示已达上限' },
+  ]
+},
+{
+  id: 'H', name: '八、提交、校验与状态流转',
+  tip: '提交前校验、错误反馈与商品管理列表。',
+  items: [
+    { id:'H-01', point:'必填校验与文案', steps:'多个必填项留空后提交', expect:'逐项展示错误文案：选择类为「请选择xx」、输入类为「请输入xx」、金额类为「请输入有效金额」' },
+    { id:'H-02', point:'错误定位', steps:'提交触发校验', expect:'页面滚动定位至第一个错误字段并展示红色错误态' },
+    { id:'H-03', point:'修复即时清除', steps:'修改任一报错字段', expect:'该字段红色态与错误文案即时消失，无需重新提交' },
+    { id:'H-04', point:'隐藏字段不参与', steps:'联动字段隐藏后提交', expect:'被隐藏字段的值不参与校验与提交' },
+    { id:'H-05', point:'协议勾选校验', steps:'不勾选协议点「确认发布」', expect:'协议勾选框抖动并提示，勾选后可提交' },
+    { id:'H-06', point:'提交后状态流转', steps:'分别验证「暂不授权」与「完成授权」两种提交', expect:'暂不授权 → 商品进入「待审核」；完成授权 → 进入「审核中」' },
+    { id:'H-07', point:'商品管理列表', steps:'进入商品管理查看列表与操作', expect:'展示编号/创建时间/售价/标题/操作按钮，前往授权、取消发布等操作可用' },
+    { id:'H-08', point:'防重复提交', steps:'快速连点「确认发布」', expect:'提交中按钮不可重复触发，无重复订单' },
+  ]
+},
+{
+  id: 'I', name: '九、通用交互与样式规范',
+  tip: '控件状态、视觉规范一致性走查。',
+  items: [
+    { id:'I-01', point:'字段提示语', steps:'查看各字段提示语', expect:'位于控件下方，字号/颜色统一，文案由后台配置' },
+    { id:'I-02', point:'控件聚焦态', steps:'依次聚焦输入框/下拉/选项卡', expect:'聚焦时品牌色边框 + 浅色光晕，失焦恢复' },
+    { id:'I-03', point:'错误态样式', steps:'触发校验错误', expect:'边框红色 + 浅红背景 + 红色错误文案，修复后恢复' },
+    { id:'I-04', point:'下拉控件样式', steps:'展开商品有效期下拉', expect:'圆角下拉带箭头图标，选项对齐、选中高亮，样式与整体一致' },
+    { id:'I-05', point:'必填星号规范', steps:'抽查各分区必填字段', expect:'星号颜色、位置、间距统一' },
+    { id:'I-06', point:'按钮规范', steps:'走查主/次按钮', expect:'主按钮品牌渐变、次按钮描边样式，悬停/按下反馈一致' },
+    { id:'I-07', point:'分区卡片与间距', steps:'通览各分区', expect:'卡片圆角、阴影、内外间距一致，无贴边与挤压' },
+    { id:'I-08', point:'颜色规范', steps:'抽查主要颜色', expect:'主色/文字色/辅助色符合设计规范，无随意色值' },
+    { id:'I-09', point:'字号层级', steps:'走查标题/正文/辅助文字', expect:'层级清晰：分区标题 > 字段标签 > 正文 > 辅助说明' },
+    { id:'I-10', point:'空状态', steps:'查看列表为空、搜索无结果等场景', expect:'空状态有文案与引导入口，不破版' },
+  ]
+},
+{
+  id: 'J', name: '十、后台配置 · 发布方式',
+  tip: '后台修改配置后回前台验证生效（建议在预发环境操作）。',
+  items: [
+    { id:'J-01', point:'方式说明文案配置', steps:'后台修改某发布方式说明（配置路径：发布配置-发布按钮），回前台查看选项卡', expect:'选项卡内说明同步更新' },
+    { id:'J-02', point:'说明留空', steps:'后台将某方式说明置空', expect:'该方式不展示说明区域且布局自适应' },
+    { id:'J-03', point:'方式增删', steps:'后台增/删该游戏的发布方式', expect:'前台可选项同步增删' },
+    { id:'J-04', point:'方式顺序', steps:'后台调整方式配置顺序', expect:'前台选项卡顺序同步' },
+    { id:'J-05', point:'允许跳过营地开关', steps:'开启允许跳过营地发布', expect:'前台补充「普通发布」入口，合计不超过 3 个' },
+    { id:'J-06', point:'配置数量边界', steps:'同一运营商配置超过 2 个方式', expect:'前台按配置顺序取前 2 个展示' },
+  ]
+},
+{
+  id: 'K', name: '十一、后台配置 · 字段与分组',
+  tip: '字段级配置的前台生效验证。',
+  items: [
+    { id:'K-01', point:'字段增删', steps:'后台增/删表单字段', expect:'前台对应字段同步增删' },
+    { id:'K-02', point:'必填切换', steps:'后台切换字段必填/选填', expect:'前台星号与提交校验同步切换' },
+    { id:'K-03', point:'提示语修改', steps:'后台修改字段提示语', expect:'前台提示语同步更新' },
+    { id:'K-04', point:'字段顺序', steps:'后台调整字段顺序', expect:'前台字段排列同步' },
+    { id:'K-05', point:'联动条件配置', steps:'后台配置/修改字段联动条件', expect:'前台展示与隐藏清空逻辑同步生效' },
+    { id:'K-06', point:'单选/多选选项', steps:'后台增删字段选项', expect:'前台选项列表同步' },
+    { id:'K-07', point:'商品有效期选项', steps:'后台修改有效期选项集合', expect:'前台下拉选项同步' },
+    { id:'K-08', point:'增值服务选项', steps:'后台修改增值服务选项', expect:'前台复选项同步' },
+    { id:'K-09', point:'标题拼接配置', steps:'后台调整参与拼接的属性与顺序', expect:'商品标题拼接结果同步' },
+  ]
+},
+{
+  id: 'L', name: '十二、后台配置 · 校验与流程',
+  tip: '校验参数与流程开关的生效验证。',
+  items: [
+    { id:'L-01', point:'价格区间配置', steps:'后台修改允许价格区间，前台输入越界价格失焦', expect:'校验口径与后台配置同步' },
+    { id:'L-02', point:'截图必填开关', steps:'后台切换截图必填开关', expect:'前台校验同步（同 G-01）' },
+    { id:'L-03', point:'验号方式配置', steps:'后台切换验号方式（营地ID查询/小算授权/直接提交）', expect:'提交后按配置流程执行' },
+    { id:'L-04', point:'估价开关', steps:'后台关闭估价功能', expect:'前台不展示平台估价参考' },
+    { id:'L-05', point:'估价参考值', steps:'后台修改估价参考值', expect:'前台展示数值同步' },
+    { id:'L-06', point:'更多信息字段配置', steps:'后台增删更多信息区字段', expect:'前台更多信息区同步' },
+    { id:'L-07', point:'报错引导配置', steps:'后台切换授权/查询失败的报错引导方式（toast / 弹窗提示），前台触发对应失败场景', expect:'前台报错形式随配置同步生效，与 B-11 口径一致' },
+  ]
+},
+{
+  id: 'M', name: '十三、兼容性与响应式',
+  tip: '多浏览器、多分辨率走查。',
+  items: [
+    { id:'M-01', point:'Chrome 全流程', steps:'Chrome 最新版执行主流程', expect:'发布全流程（含授权、提交）功能与样式正常' },
+    { id:'M-02', point:'其他内核浏览器', steps:'Edge / Safari / Firefox 走查主流程', expect:'主流程可用，无样式破版' },
+    { id:'M-03', point:'常见分辨率', steps:'1280×720 / 1440×900 / 1920×1080 查看页面', expect:'布局正常，无横向滚动与重叠' },
+    { id:'M-04', point:'窗口拖拽缩放', steps:'拖拽改变浏览器窗口宽度', expect:'布局自适应，无错位破版' },
+    { id:'M-05', point:'页面缩放', steps:'浏览器缩放 80% / 125%', expect:'布局不错乱、文字不模糊截断' },
+    { id:'M-06', point:'极端内容', steps:'输入超长标题、选中大量选项、长提示语', expect:'不破版、不溢出，必要处正确截断' },
+  ]
+},
+{
+  id: 'N', name: '十四、异常与边界场景',
+  tip: '异常兜底与健壮性验证。',
+  items: [
+    { id:'N-01', point:'服务异常兜底', steps:'模拟授权/查询接口失败', expect:'按后台报错引导配置展示提示，可重试，不白屏不死循环' },
+    { id:'N-02', point:'弹窗滚动穿透', steps:'打开授权/绑定等弹窗后滚动页面', expect:'背景滚动行为符合产品口径（锁定或不锁定），口径在备注记录' },
+    { id:'N-03', point:'刷新策略', steps:'填写中途刷新页面', expect:'已填内容按产品口径处理（保留/清空），口径上线前明确并记录' },
+    { id:'N-04', point:'回退/前进', steps:'浏览器回退/前进', expect:'页面状态正常，无残留弹窗或错误态' },
+    { id:'N-05', point:'授权失败重试', steps:'授权失败后重新授权', expect:'可重新发起授权，无需重填整表' },
+    { id:'N-06', point:'并发与重复操作', steps:'快速重复点击提交/授权/绑定按钮', expect:'按钮防重复，无重复请求或脏数据' },
+    { id:'N-07', point:'埋点上报', steps:'执行关键节点（进入表单/提交/授权成败）后查看埋点', expect:'关键节点埋点按本期数据需求上报（若本期含数据需求）' },
+    { id:'N-08', point:'首屏性能', steps:'首次打开发布表单页观察加载', expect:'首屏可正常使用，无明显白屏/卡顿，静态资源合理加载' },
+    { id:'N-09', point:'控制台无报错', steps:'全流程操作后查看 Console', expect:'无 JS 报错、无资源加载失败' },
+  ]
+},
+];
+
+/* ===================== 渲染与交互 ===================== */
+const KEY = 'accept-pubform-v1';
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { store = {}; }
+const save = function () { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+const esc = function (s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+};
+
+const listEl = document.getElementById('list');
+const chipsEl = document.getElementById('chips');
+
+function verdictCell(id) {
+  const cur = store[id] || '';
+  return '<td class="c-verdict">' +
+    '<label><input type="radio" name="' + id + '" value="pass"' + (cur === 'pass' ? ' checked' : '') + '>通过</label>' +
+    '<label><input type="radio" name="' + id + '" value="fail"' + (cur === 'fail' ? ' checked' : '') + '>不通过</label>' +
+    '<label><input type="radio" name="' + id + '" value="na"' + (cur === 'na' ? ' checked' : '') + '>不适用</label>' +
+  '</td>';
+}
+
+function rowHtml(it) {
+  const v = store[it.id] || '';
+  return '<tr data-id="' + it.id + '" data-verdict="' + v + '">' +
+    '<td class="c-id">' + it.id + '</td>' +
+    '<td class="c-point"><b>' + esc(it.point) + '</b></td>' +
+    '<td class="c-steps">' + esc(it.steps) + '</td>' +
+    '<td class="c-expect">' + esc(it.expect) + '</td>' +
+    verdictCell(it.id) +
+    '<td class="c-note"><input type="text" data-note="' + it.id + '" value="' + esc(store['note:' + it.id] || '') + '" placeholder="问题 / 截图编号"></td>' +
+  '</tr>';
+}
+
+function sectionHtml(sec) {
+  return '<details class="sec" id="sec-' + sec.id + '" open>' +
+    '<summary>' +
+      '<span class="sec-no">' + sec.id + '</span>' +
+      '<span class="sec-tt"><b>' + esc(sec.name) + '</b><span>' + esc(sec.tip) + '</span></span>' +
+      '<span class="sec-chip" data-chip="' + sec.id + '">0 / ' + sec.items.length + '</span>' +
+      '<span class="sec-caret">▼</span>' +
+    '</summary>' +
+    '<table><thead><tr>' +
+      '<th>编号</th><th>验收点</th><th>操作步骤</th><th>预期结果</th><th>结论</th><th>备注</th>' +
+    '</tr></thead><tbody>' + sec.items.map(rowHtml).join('') + '</tbody></table>' +
+  '</details>';
+}
+
+listEl.innerHTML = SECTIONS.map(sectionHtml).join('');
+chipsEl.innerHTML = SECTIONS.map(function (s) {
+  return '<a href="#sec-' + s.id + '">' + s.id + ' · ' + s.name.replace(/^[一二三四五六七八九十]+、/, '') + '</a>';
+}).join('');
+
+document.getElementById('hTotal').textContent = SECTIONS.reduce(function (n, s) { return n + s.items.length; }, 0);
+document.getElementById('sTotal').textContent = SECTIONS.reduce(function (n, s) { return n + s.items.length; }, 0);
+
+function updateStats() {
+  let pass = 0, fail = 0, na = 0;
+  const perSec = {};
+  document.querySelectorAll('tr[data-id]').forEach(function (tr) {
+    const v = tr.getAttribute('data-verdict');
+    const sid = tr.getAttribute('data-id').split('-')[0];
+    perSec[sid] = perSec[sid] || { done: 0, total: 0 };
+    perSec[sid].total += 1;
+    if (v === 'pass') { pass += 1; perSec[sid].done += 1; }
+    else if (v === 'fail') { fail += 1; perSec[sid].done += 1; }
+    else if (v === 'na') { na += 1; perSec[sid].done += 1; }
+  });
+  const total = pass + fail + na;
+  document.getElementById('sDone').textContent = total;
+  document.getElementById('sPass').textContent = pass;
+  document.getElementById('sFail').textContent = fail;
+  document.getElementById('sNa').textContent = na;
+  document.getElementById('sBar').style.width = (total / +document.getElementById('sTotal').textContent * 100) + '%';
+  document.querySelectorAll('[data-chip]').forEach(function (chip) {
+    const d = perSec[chip.getAttribute('data-chip')] || { done: 0, total: 0 };
+    chip.textContent = d.done + ' / ' + d.total;
+    chip.classList.toggle('done', d.done > 0 && d.done === d.total);
+  });
+}
+
+document.addEventListener('change', function (e) {
+  const t = e.target;
+  if (t && t.type === 'radio' && t.name && !t.dataset.note) {
+    store[t.name] = t.value;
+    save();
+    const tr = t.closest('tr');
+    tr.setAttribute('data-verdict', t.value);
+    updateStats();
+    applyFilter();
+  }
+});
+
+document.addEventListener('input', function (e) {
+  const t = e.target;
+  if (t && t.dataset && t.dataset.note) {
+    store['note:' + t.dataset.note] = t.value;
+    save();
+  }
+});
+
+/* ---------- 筛选 ---------- */
+function applyFilter() {
+  const mode = document.getElementById('filter').value;
+  document.querySelectorAll('details.sec').forEach(function (sec) {
+    let visible = 0;
+    sec.querySelectorAll('tr[data-id]').forEach(function (tr) {
+      const v = tr.getAttribute('data-verdict');
+      let show = true;
+      if (mode === 'pending') show = !v;
+      else if (mode === 'pass') show = v === 'pass';
+      else if (mode === 'fail') show = v === 'fail';
+      tr.style.display = show ? '' : 'none';
+      if (show) visible += 1;
+    });
+    sec.style.display = (mode !== 'all' && visible === 0) ? 'none' : '';
+  });
+}
+document.getElementById('filter').addEventListener('change', applyFilter);
+
+/* ---------- 展开 / 收起 / 重置 / 打印 ---------- */
+document.getElementById('btnExpand').addEventListener('click', function () {
+  document.querySelectorAll('details.sec').forEach(function (d) { d.open = true; });
+});
+document.getElementById('btnCollapse').addEventListener('click', function () {
+  document.querySelectorAll('details.sec').forEach(function (d) { d.open = false; });
+});
+document.getElementById('btnReset').addEventListener('click', function () {
+  if (!confirm('确定清空全部勾选与备注吗？此操作不可恢复。')) return;
+  store = {};
+  save();
+  location.reload();
+});
+document.getElementById('btnPrint').addEventListener('click', function () { window.print(); });
+window.addEventListener('beforeprint', function () {
+  document.querySelectorAll('details.sec').forEach(function (d) { d.open = true; });
+});
+
+updateStats();
+</script>
+</body>
+</html>
