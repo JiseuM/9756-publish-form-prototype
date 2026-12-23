@@ -33,7 +33,9 @@ const state = {
   /* 顶部目录样式（方案 C / D）：当前采用 lite 极简；cap 胶囊 / tab 标签页 / step 分段可切换对比 */
   navStyle: 'lite',
   /* 是否已首次进入过发布表单 */
-  formVisited: false
+  formVisited: false,
+  /* 是否已绑定银行卡（提现账户），初始取后台 mock 配置 */
+  bankBound: typeof BANK_ACCOUNT_BOUND === 'undefined' ? true : !!BANK_ACCOUNT_BOUND
 };
 
 state.values.subs = state.values.subs || {};
@@ -101,6 +103,7 @@ function goPage(name) {
     }
   }
   window.scrollTo({ top: 0, behavior: 'auto' });
+  syncActionBarDock();
 }
 
 /* ---------------- 商品管理列表（待审核 / 审核中） ---------------- */
@@ -468,8 +471,11 @@ function renderAuthWays() {
   if (!box) return;
   box.innerHTML = formPublishWays().map(function (w) {
     const on = w === authWizWay;
+    const desc = publishWayDesc(w);
     return '<button type="button" class="tab" role="radio" aria-checked="' + on + '" data-auth-way="' + esc(w) + '">' +
-      esc(w) + '</button>';
+      '<span class="tab-title">' + esc(w) + '</span>' +
+      (desc ? '<span class="tab-desc">' + esc(desc) + '</span>' : '') +
+      '</button>';
   }).join('');
 }
 
@@ -639,7 +645,7 @@ function requiredCount() {
 }
 
 function errorText(f) {
-  if (f.type === 'tabs' || f.type === 'multi') return '请选择' + f.label;
+  if (f.type === 'tabs' || f.type === 'multi' || f.type === 'select') return '请选择' + f.label;
   return '请填写' + f.label;
 }
 
@@ -734,6 +740,7 @@ function render() {
   syncPickedCountsAll();
   syncAnchorHeight();
   bindScrollSpy();
+  syncActionBarDock();
 }
 
 /* ---------- 上传截图（发布方式下方） ---------- */
@@ -836,7 +843,16 @@ function subErrorHtml(f) {
 }
 
 function subExtrasHtml(f) {
-  return subErrorHtml(f);
+  let html = subErrorHtml(f);
+  /* 资金转移到选银行卡但未绑定提现账户：选项下方行内提醒 + 快捷绑定入口 */
+  if (f.id === 'fundTransfer' && state.values.fundTransfer === '银行卡' && !state.bankBound) {
+    html += '<div class="bank-tip" role="alert">' +
+      '<span class="bank-tip-ic" aria-hidden="true">!</span>' +
+      '<span class="bank-tip-text">您未设置提现账户，请先绑定银行卡</span>' +
+      '<button type="button" class="bank-tip-link" data-act="bind-bank">去绑定银行卡</button>' +
+    '</div>';
+  }
+  return html;
 }
 
 function subPopHtml(f, parent, conf) {
@@ -1078,6 +1094,17 @@ function controlHtml(f) {
     '</div>';
   }
 
+  if (f.type === 'select') {
+    const cur = String(state.values[f.id] || '');
+    return '<div class="control select-control">' +
+      '<select class="select-input" data-act="select" data-field="' + f.id + '">' +
+        (f.options || []).map(function (o) {
+          return '<option value="' + esc(o) + '"' + (o === cur ? ' selected' : '') + '>' + esc(o) + '</option>';
+        }).join('') +
+      '</select>' +
+    '</div>';
+  }
+
   if (f.type === 'password') {
     return '<div class="password-wrap">' +
       '<input type="' + (state.showPwd ? 'text' : 'password') + '" data-act="input" data-field="' + f.id + '" ' +
@@ -1144,10 +1171,13 @@ function priceEstimateHtml() {
 }
 
 function groupFieldsHtml(g, badge) {
-  const fields = visibleFields(g).filter(function (f) { return !f.advanced; })
-    .map(function (f) { return fieldHtml(f, badge); }).join('');
-  return fields +
-    (g.key === 'trade' ? '<div class="price-calc" id="priceCalc">' + priceCalcBody() + '</div>' : '');
+  return visibleFields(g).filter(function (f) { return !f.advanced; })
+    .map(function (f) {
+      const html = fieldHtml(f, badge);
+      /* 价格计算条紧跟「卖多少钱」输入框下方 */
+      if (f.id === 'price') return html + '<div class="price-calc" id="priceCalc">' + priceCalcBody() + '</div>';
+      return html;
+    }).join('');
 }
 
 function advancedFieldsHtml(g) {
@@ -1581,6 +1611,35 @@ function showAuditFail() {
   $('#failModal').hidden = false;
 }
 
+/* 绑定银行卡（提现账户）：原型内轻量流程 */
+function openBindBank() {
+  $('#bindBankName').value = '';
+  $('#bindBankCard').value = '';
+  const err = $('#bindBankError');
+  err.hidden = true;
+  err.textContent = '';
+  $('#bindBankModal').hidden = false;
+  setTimeout(function () { $('#bindBankName').focus(); }, 30);
+}
+
+function confirmBindBank() {
+  const name = $('#bindBankName').value.trim();
+  const card = $('#bindBankCard').value.replace(/\s+/g, '');
+  const err = $('#bindBankError');
+  let msg = '';
+  if (!name) msg = '请填写持卡人姓名';
+  else if (!/^\d{12,19}$/.test(card)) msg = '请输入正确的银行卡号';
+  if (msg) {
+    err.textContent = msg;
+    err.hidden = false;
+    return;
+  }
+  state.bankBound = true;
+  $('#bindBankModal').hidden = true;
+  render();
+  toast('银行卡绑定成功');
+}
+
 function openReAuth() {
   $('#failModal').hidden = true;
   $('#reAuthAccount').value = state.values.gameAccount || '';
@@ -1714,6 +1773,19 @@ function bindScrollSpy() {
   window.addEventListener('load', syncAnchorActive);
 }
 
+/* 底部操作栏：表单末尾进入视口时取消吸底，落到表单底部并与页脚顺排 */
+function syncActionBarDock() {
+  const bar = $('#actionBar');
+  const form = $('#viewForm');
+  if (!bar || !form) return;
+  let docked = false;
+  if (state.page === 'form' && !bar.hidden) {
+    docked = form.getBoundingClientRect().bottom <= window.innerHeight;
+  }
+  bar.classList.toggle('is-docked', docked);
+  document.body.classList.toggle('is-bar-docked', docked);
+}
+
 function bindSticky() {
   const sticky = $('#stickyTop');
   if (!sticky) return;
@@ -1730,14 +1802,17 @@ function bindSticky() {
     sticky.classList.toggle('is-stuck', sticky.getBoundingClientRect().top <= 0.5);
   };
   window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('scroll', syncActionBarDock, { passive: true });
   window.addEventListener('scroll', function () {
     if (state.pop) closeSubPop();
     hideTabTip();
   }, { passive: true });
   window.addEventListener('resize', function () {
     if (state.pop) closeSubPop();
+    syncActionBarDock();
   });
   onScroll();
+  syncActionBarDock();
 }
 
 function showTabTip(el, text) {
@@ -2322,6 +2397,16 @@ document.addEventListener('click', function (e) {
     return;
   }
 
+  const bindBankLink = t.closest('[data-act="bind-bank"]');
+  if (bindBankLink) { openBindBank(); return; }
+
+  if (t.closest('#bindBankOk')) { confirmBindBank(); return; }
+
+  if (t.closest('#bindBankCancel') || t.closest('#bindBankClose') || t.id === 'bindBankModal') {
+    $('#bindBankModal').hidden = true;
+    return;
+  }
+
   const pickBtn = t.closest('[data-act="pick"]');
   if (pickBtn) {
     const id = pickBtn.getAttribute('data-field');
@@ -2840,6 +2925,13 @@ document.addEventListener('input', function (e) {
 
 /* 价格失焦校验：不符合后台配置的允许区间时，字段下方即时提示 */
 document.addEventListener('focusout', function (e) {
+  /* 营地ID失焦自检：清除数字以外的字符，仅保留数字 */
+  if (e.target && e.target.id === 'authCampId') {
+    const cleaned = String(e.target.value || '').replace(/\D+/g, '');
+    if (cleaned !== e.target.value) e.target.value = cleaned;
+    updateAuthOkState();
+    return;
+  }
   const input = e.target.closest ? e.target.closest('[data-act="input"][data-field="price"]') : null;
   if (!input) return;
   state.values.price = input.value;
@@ -2853,6 +2945,16 @@ document.addEventListener('focusout', function (e) {
 });
 
 document.addEventListener('change', function (e) {
+  /* 下拉字段：写回值并清除错误 */
+  if (e.target && e.target.getAttribute && e.target.getAttribute('data-act') === 'select') {
+    const fieldId = e.target.getAttribute('data-field');
+    state.values[fieldId] = e.target.value;
+    delete state.errors[fieldId];
+    clearError(fieldId);
+    updateChrome();
+    return;
+  }
+
   if (e.target.id === 'noticeConfig') {
     state.noticeConfigured = e.target.checked;
     $('#noticeBox').hidden = !e.target.checked;

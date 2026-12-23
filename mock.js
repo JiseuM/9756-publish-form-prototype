@@ -20,6 +20,20 @@ const PUBLISH_WAYS = [
   '营地ID+小算渠道', '营地扫码+小算渠道', 'WeGame扫码发布'
 ];
 
+/* 后台配置：各发布方式的说明文案（在发布方式选项卡内展示，可留空不展示） */
+const PUBLISH_WAY_DESC = {
+  '普通发布': '无需授权验号，手动填写账号信息后直接发布',
+  '新快捷发布': '登录游戏完成扫码验证，平台自动获取账号信息并补图',
+  '营地ID发布': '填写王者营地ID，平台查询角色信息后完成验号',
+  '营地扫码发布': '使用微信扫码登录王者营地，完成验号后发布',
+  '营地ID+小算渠道': '填写营地ID，经验号与小算渠道审核后发布',
+  '营地扫码+小算渠道': '扫码登录王者营地，经验号与小算渠道审核后发布',
+  'WeGame扫码发布': '使用 WeGame 扫码登录，平台自动验号后发布'
+};
+function publishWayDesc(way) {
+  return (PUBLISH_WAY_DESC[way] || '').trim();
+}
+
 /* 需要授权验号的发布方式（授权后才能估价） */
 const AUTH_REQUIRED_WAYS = ['新快捷发布', '营地ID发布', '营地扫码发布', '营地ID+小算渠道', '营地扫码+小算渠道', 'WeGame扫码发布'];
 
@@ -52,7 +66,7 @@ const FIELDS = {
   /* ---------- 商品属性 ---------- */
   sellerTitle: {
     id: 'sellerTitle', label: '卖家说', type: 'title', maxlength: 200,
-    placeholder: '补充账号亮点，如：全皮肤、可改密、秒换绑（选填）',
+    placeholder: '补充账号亮点，如：全皮肤、可改密、秒换绑',
     hint: '后台可配置参与拼接的商品属性，填写后将拼接在留言后合并为商品标题'
   },
   totalAssets: { id: 'totalAssets', label: '总资产', type: 'number', required: true, unit: '万', placeholder: '请输入总资产（万）' },
@@ -73,7 +87,7 @@ const FIELDS = {
   },
   sourceProof: {
     id: 'sourceProof', label: '购入凭证', type: 'text',
-    placeholder: '请说明购入渠道与凭证，如交易平台、订单号（选填）',
+    placeholder: '请说明购入渠道与凭证，如交易平台、订单号',
     hint: '账号来源选择「二手购入」时展示，便于核验账号来源',
     showIf: { field: 'accountSource', values: ['二手购入'] }
   },
@@ -103,11 +117,11 @@ const FIELDS = {
   },
   operatorSkin: {
     id: 'operatorSkin', label: '干员皮肤', type: 'multi', required: true,
-    options: ['无', '银翼-露雷之息', '牧羊人-安魂', '乌鲁鲁-狂怒', '威龙-凌霄戍卫', '红狼-蚀金玫瑰', '骇爪-维什戴尔', '蛊-能天使·午夜邮差', '露娜-黑·天际线', '骇爪-水墨云图', '威龙-飞虎', '威龙-壮志凌云', '蜂医-危险物质', '牧羊人-街头之王', '威龙-铁面判官', '威龙-蛟龙特战队', '乌鲁鲁-黑鹰坠落', '红狼-黑鹰坠落', '蜂医-黑鹰坠落', '无名-夜鹰', '深蓝-不破誓约', '蜂医-医生', '疾风-西部往事', '骇爪-骇客少女']
+    options: ['无', '银翼-露雷之息', '牧羊人-安魂', '乌鲁鲁-狂怒', '威龙-凌霄戍卫', '红狼-蚀金玫瑰', '骇爪-维什戴尔', '蛊-能天使·午夜邮差', '露娜-黑·天际线', '骇爪-水墨云图', '威龙-飞虎', '威龙-壮志凌云', '蜂医-危险物质', '牧羊人-街头之王', '威龙-铁面判官', '威龙-蛟龙特战队', '乌鲁鲁-黑鹰坠落', '红狼-黑鹰坠落', '蜂医-黑鹰坠落', '无名-夜鹰', '深蓝-不破誓约', '蜂医-医生', '疾风-西部往事', '骇爪-骇客少女', '露娜-霜白之誓', '银翼-苍穹疾风', '乌鲁鲁-沙漠之狐', '蛊-幽灵行动', '疾风-雪原迷影', '深蓝-深海利刃']
   },
   collectionSkin: {
     id: 'collectionSkin', label: '典藏外观', type: 'multi',
-    options: ['无', 'K437-王者', '腾龙-气象', 'AUG-气象', 'M4A1-棱镜', 'Vector-美杜莎', 'SCAR-H-电', 'K416-命运', 'QBZ95-1', 'M7-棱镜攻', 'M250-电玩', 'MP7-电玩高', 'KC17-造物', 'AS Val-悬', 'AKM-群星', 'MK4-疾光魅']
+    options: ['无', 'K437-王者', '腾龙-气象', 'AUG-气象', 'M4A1-棱镜', 'Vector-美杜莎', 'SCAR-H-电', 'K416-命运', 'QBZ95-1', 'M7-棱镜攻', 'M250-电玩', 'MP7-电玩高', 'KC17-造物', 'AS Val-悬', 'AKM-群星', 'MK4-疾光魅', 'M16A4-星空', 'ACE 31-赤焰', 'AKS-74-极地', 'PKM-钢铁咆哮', 'SR-25-猎鹰', 'M700-孤狼', 'R93-幽灵', 'M870-暗潮', 'S12K-雷鸣', 'QBZ95-3-青花', 'MP5-幻影', 'P90-蜂群', 'QC171-苍穹', 'JS9-深海']
   },
 
   /* ---------- 交易信息 ---------- */
@@ -115,6 +129,10 @@ const FIELDS = {
     id: 'price', label: '卖多少钱', type: 'money', required: true, placeholder: '请设置价格',
     hint: '平台收取 5% 服务费，最低 ¥1',
     hintLink: { text: '查看服务费规则', href: 'https://www.7881.com' }
+  },
+  valueAddedService: {
+    id: 'valueAddedService', label: '增值服务', type: 'multi',
+    options: ['支持人脸包赔']
   },
 
   /* ---------- 账号信息 ---------- */
@@ -132,14 +150,46 @@ const FIELDS = {
 
   /* ---------- 卖家信息 ---------- */
   phone: { id: 'phone', label: '联系手机', type: 'tel', required: true, placeholder: '请输入 11 位手机号' },
-  qq: { id: 'qq', label: '联系 QQ', type: 'text', placeholder: '请输入 QQ 号（选填）' },
+  qq: { id: 'qq', label: '联系 QQ', type: 'text', placeholder: '请输入 QQ 号' },
   tradeTime: {
     id: 'tradeTime', label: '方便交易时间', type: 'tabs', required: true, advanced: true,
     options: ['全天', '08:00-24:00', '09:00-22:00', '12:00-24:00', '10:00-次日1点', '08:00-20:00', '01:00-08:00', '自定义']
   },
-  wechat: { id: 'wechat', label: '联系微信', type: 'text', placeholder: '请输入微信号（选填）', advanced: true },
-  backupPhone: { id: 'backupPhone', label: '备用手机', type: 'tel', placeholder: '请输入备用手机号（选填）', advanced: true },
-  sellerRemark: { id: 'sellerRemark', label: '卖家备注', type: 'text', placeholder: '例如：工作日 18 点后回复更快（选填）', advanced: true }
+  /* ---------- 更多信息 ---------- */
+  designatedBuyer: {
+    id: 'designatedBuyer', label: '指定买家购买', type: 'tabs', required: true, advanced: true,
+    options: ['是', '否'],
+    hint: '指定买家购买商品有效期为 30 分钟'
+  },
+  tradeSecret: {
+    id: 'tradeSecret', label: '交易暗码', type: 'text', required: true, advanced: true,
+    placeholder: '请输入交易暗码',
+    hint: '指定买家购买选择「是」时需填写',
+    showIf: { field: 'designatedBuyer', values: ['是'] }
+  },
+  acceptBargain: {
+    id: 'acceptBargain', label: '是否接受议价', type: 'tabs', required: true, advanced: true,
+    options: ['接受', '不接受'],
+    hint: '开启议价，商品更容易出售哦~'
+  },
+  acceptRecycle: {
+    id: 'acceptRecycle', label: '是否接受回收', type: 'tabs', required: true, advanced: true,
+    options: ['是', '否']
+  },
+  validityPeriod: {
+    id: 'validityPeriod', label: '商品有效期', type: 'select', required: true, advanced: true,
+    options: ['1天', '3天', '7天', '15天', '20天', '30天']
+  },
+  publishScope: {
+    id: 'publishScope', label: '发布范围', type: 'tabs', required: true, advanced: true,
+    options: ['所有销售渠道', '仅本平台'],
+    hint: '平台支持将您本次发布的商品信息同步到各个合作渠道进行出售，让您的商品更快成交。'
+  },
+  fundTransfer: {
+    id: 'fundTransfer', label: '资金转移到', type: 'tabs', required: true, advanced: true,
+    options: ['银行卡', '7881账户'],
+    hint: '交易成功后，资金将自动转入您指定的账户'
+  }
 };
 
 /* 后台配置：参与商品标题拼接的商品属性（label 为拼接展示名，unit 可选） */
@@ -190,7 +240,7 @@ const VERTICAL_ORDER = [
   'sellerTitle'
 ];
 
-/* 后台配置：分区模块展示顺序（按分区 key 排列，可调整顺序） */
+/* 分区模块展示顺序（按分区 key 排列）：前台固定设计，本期暂不支持后台配置修改 */
 const SECTION_ORDER = ['publish', 'vertical', 'trade', 'account', 'seller'];
 
 /* 后台配置：发布后的验号方式
@@ -209,6 +259,9 @@ const PUBLISH_FLOW = {
 /* 后台配置：需要授权验号的发布方式（授权后可估价） */
 const ESTIMATE_ENABLED = true; // 游戏维度：是否展示平台估价参考（与前置授权是否生效无关）
 const ESTIMATE_VALUE = 3280;   // 原型 mock：单值参考估价
+
+/* 原型 mock：卖家账户是否已绑定银行卡（false 用于演示「资金转移到银行卡」时的未设置提现账户提醒） */
+const BANK_ACCOUNT_BOUND = false;
 
 /* 营地ID查询到的角色（mock） */
 const CAMP_ROLES = [
@@ -248,7 +301,7 @@ const GROUPS = [
     name: '交易信息',
     short: '价格',
     desc: '设置商品售价，价格与手续费在提交前会再次确认。',
-    fields: [FIELDS.price]
+    fields: [FIELDS.price, FIELDS.valueAddedService]
   },
   {
     key: 'account',
@@ -264,7 +317,8 @@ const GROUPS = [
     desc: '用于交易联系与订单通知，仅对交易相关方展示。',
     fields: [
       FIELDS.phone, FIELDS.qq, FIELDS.tradeTime,
-      FIELDS.wechat, FIELDS.backupPhone, FIELDS.sellerRemark
+      FIELDS.designatedBuyer, FIELDS.tradeSecret, FIELDS.acceptBargain, FIELDS.acceptRecycle,
+      FIELDS.validityPeriod, FIELDS.publishScope, FIELDS.fundTransfer
     ]
   }
 ];
@@ -303,11 +357,18 @@ const DEMO_VALUES = {
     melee: { '怜悯': '崭新' }
   },
   price: '1280',
+  valueAddedService: [],
   phone: '17851102901',
   qq: '231213',
   tradeTime: '全天',
   tradeStart: '10:00',
   tradeEnd: '22:00',
+  designatedBuyer: '否',
+  acceptBargain: '接受',
+  acceptRecycle: '是',
+  validityPeriod: '20天',
+  publishScope: '所有销售渠道',
+  fundTransfer: '7881账户',
   gameAccount: '',
   gamePassword: '',
   campUserId: '88990011',

@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>三角洲行动 · 账号发布（交互优化原型）</title>
-<link rel="stylesheet" href="styles.css?v=20261222o" />
+<link rel="stylesheet" href="styles.css?v=20261222u" />
 </head>
 <body>
 
@@ -379,6 +379,22 @@
 
 </main>
 
+<!-- 底部操作栏（位于表单与页脚之间：吸底时固定视口底部，滚到页脚时回到表单底部） -->
+<div class="action-bar" id="actionBar">
+  <div class="action-inner">
+    <div class="action-summary">
+      <div class="summary-price">¥ <b id="barPrice">1280</b><span class="summary-fee" id="barFee">服务费 ¥0.00</span><span class="summary-income" id="barIncome">预计到手 ¥0.00</span></div>
+    </div>
+    <div class="action-btns">
+      <label class="agree bar-agree" id="barAgree">
+        <input type="checkbox" id="agreeCheck" data-act="agree" />
+        <span>我已阅读并同意<a href="#" class="link">《卖家出售协议》</a>与<a href="#" class="link">《账号交易规则》</a></span>
+      </label>
+      <button type="button" class="btn primary" id="submitBtn">确认发布</button>
+    </div>
+  </div>
+</div>
+
 <!-- 站脚：线上真实样式 -->
 <footer class="site-foot" aria-label="网站页脚">
   <div class="sf-inner">
@@ -407,22 +423,6 @@
     </span>
   </div>
 </footer>
-
-<!-- 底部操作栏 -->
-<div class="action-bar" id="actionBar">
-  <div class="action-inner">
-    <div class="action-summary">
-      <div class="summary-price">¥ <b id="barPrice">1280</b><span class="summary-fee" id="barFee">服务费 ¥0.00</span><span class="summary-income" id="barIncome">预计到手 ¥0.00</span></div>
-    </div>
-    <div class="action-btns">
-      <label class="agree bar-agree" id="barAgree">
-        <input type="checkbox" id="agreeCheck" data-act="agree" />
-        <span>我已阅读并同意<a href="#" class="link">《卖家出售协议》</a>与<a href="#" class="link">《账号交易规则》</a></span>
-      </label>
-      <button type="button" class="btn primary" id="submitBtn">确认发布</button>
-    </div>
-  </div>
-</div>
 
 <!-- 右侧快捷服务浮层 -->
 <aside class="side-dock" aria-label="快捷服务">
@@ -1104,6 +1104,35 @@
   </div>
 </div>
 
+<!-- 绑定银行卡（提现账户） -->
+<div class="modal-veil" id="bindBankModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bindBankTitle">
+    <div class="modal-head">
+      <h3 id="bindBankTitle">绑定银行卡</h3>
+      <button type="button" class="modal-x" id="bindBankClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body reauth-body">
+      <p class="reauth-lead">绑定银行卡作为提现账户后，交易成功的资金将自动转入该卡。</p>
+      <div class="reauth-form">
+        <div class="reauth-field">
+          <span class="reauth-label">持卡人姓名<i class="reauth-req">*</i></span>
+          <input type="text" id="bindBankName" placeholder="请输入持卡人姓名" />
+        </div>
+        <div class="reauth-field">
+          <span class="reauth-label">银行卡号<i class="reauth-req">*</i></span>
+          <input type="text" id="bindBankCard" placeholder="请输入银行卡号" inputmode="numeric" maxlength="19" />
+        </div>
+        <p class="reauth-error" id="bindBankError" hidden></p>
+      </div>
+      <p class="modal-tip">原型演示：点击确认即视为绑定成功，不会提交真实信息。</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" id="bindBankCancel">取消</button>
+      <button type="button" class="btn primary" id="bindBankOk">确认绑定</button>
+    </div>
+  </div>
+</div>
+
 <!-- 切换发布方式确认（已填写 >= 20%） -->
 <div class="modal-veil" id="waySwitchModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="waySwitchTitle">
@@ -1329,7 +1358,7 @@
   </div>
 </div>
 
-<script src="mock.js?v=20261222d"></script>
-<script src="app.js?v=20261222i"></script>
+<script src="mock.js?v=20261222k"></script>
+<script src="app.js?v=20261222p"></script>
 </body>
 </html>
