@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>三角洲行动 · 账号发布（交互优化原型）</title>
-<link rel="stylesheet" href="styles.css?v=20261222d" />
+<link rel="stylesheet" href="styles.css?v=20261222o" />
 </head>
 <body>
 
@@ -666,7 +666,7 @@
       <ul>
         <li><b>触发时机</b>：点击「确认发布」且表单校验通过后进入发布后流程；校验未通过时先按第 13 节提示修正，不发起查询或授权。</li>
         <li><b>发布方式</b>：表单首个分区必选，按所选方式走不同流程——普通发布直接提交审核；新快捷发布 / 营地ID+小算渠道授权验号后提交；营地扫码发布 / 营地扫码+小算渠道扫码授权验号，扫码成功后与营地ID一致，弹出「我的角色」选择发布角色；营地ID发布授权查询后弹出「我的角色」选择角色；WeGame扫码发布走 WeGame 扫码授权。切换发布方式后，营地ID字段是否展示与后续流程同步变化。</li>
-        <li><b>营地ID查询</b>：选择「营地ID发布」时，账号信息区展示必填的「营地ID」字段；授权查询后即弹出「我的角色」浮层，列出查询到的角色名、区服与等级，默认选中第一个，切换后点「确定」即用该角色完成授权与估价；未启用前置授权时，改为提交后查询并同样弹出该浮层（前置授权已完成选角时，提交不再重复查询）。</li>
+        <li><b>营地ID查询</b>：选择「营地ID发布」时，账号信息区展示必填的「营地ID」字段；授权查询后即弹出「我的角色」浮层，列出查询到的角色名、区服与等级，默认选中第一个，切换后点「确定」即用该角色完成授权与估价；未启用前置授权时，改为提交后查询并同样弹出该浮层（前置授权已完成选角时，提交不再重复查询）。若营地ID / 营地扫码的前置授权已完成，表单内不再展示营地ID字段。</li>
         <li><b>查询失败</b>：未查到角色或因其他原因查询失败时，与查询成功保持一致，同样以「我的角色」浮层反馈——浮层内展示失败原因与当前营地ID，提供「修改营地ID」直接回到表单对应字段（自动展开分区并聚焦），不进入后续流程；成功浮层里的「换个号试试」也是同一路径。</li>
         <li><b>授权小算</b>：部分游戏无需营地ID查询，但需授权小算（合作方）使用表单内填写的账密登录游戏，完成截图与商品属性 OCR，并把结果回填到前台隐藏的字段；字段是否隐藏、由小算还是营地ID查询回填，均由后台配置控制。</li>
         <li><b>暂不授权</b>：授权浮层内选择「暂不授权」，商品直接进入「待审核列表」，页面返回首页并 toast 提示「发布成功，商品已在待审核列表，随时可前往授权」；列表项保留授权入口，补授权后自动进入「审核中」。</li>
@@ -970,24 +970,64 @@
         <div class="tabs" id="authWays" role="radiogroup" aria-label="发布方式"></div>
       </div>
       <div class="reauth-form" id="authCredFields">
-        <div class="reauth-field">
-          <span class="reauth-label">游戏账号<i class="reauth-req">*</i></span>
-          <input type="text" id="authAccount" placeholder="请输入游戏账号" />
-        </div>
-        <div class="reauth-field">
-          <span class="reauth-label">游戏密码<i class="reauth-req">*</i></span>
-          <input type="password" id="authPassword" placeholder="请输入游戏密码" />
-        </div>
         <div class="reauth-field" id="authCampField" hidden>
           <span class="reauth-label">营地ID<i class="reauth-req">*</i></span>
           <input type="text" id="authCampId" placeholder="请输入营地ID" />
         </div>
-        <p class="reauth-error" id="authErr" hidden></p>
-      </div>
-      <div class="auth-query-fail" id="authQueryFail" hidden>
-        <p class="aqf-title">授权查询失败</p>
-        <p class="aqf-desc" id="authQueryFailDesc">账号或密码错误，游戏登录异常；请检查账号信息后重试。</p>
-        <button type="button" class="aqf-retry" id="authQueryFailRetry">重新填写</button>
+        <div class="auth-camp-tip" id="authCampTip">
+          <p>注意：登录「王者营地」，打开「我的—设置」中获取营地ID，并关闭隐私查询设置，新手用户建议查看下方视频教程。</p>
+          <div class="auth-camp-guides">
+            <button type="button" class="camp-guide-card" data-camp-guide="pic">
+              <span class="cgc-cover">
+                <svg viewBox="0 0 160 76" role="img" aria-label="图文教程封面">
+                  <rect width="160" height="76" fill="#eaf1ff" />
+                  <rect x="10" y="9" width="40" height="58" rx="7" fill="#ffffff" stroke="#dfe6f5" stroke-width="1.5" />
+                  <rect x="26" y="13" width="8" height="3" rx="1.5" fill="#dfe6f5" />
+                  <text x="30" y="27" text-anchor="middle" font-size="6" fill="#1a1f2b" font-weight="600">我的</text>
+                  <rect x="15" y="32" width="30" height="7" rx="3" fill="#fff7f2" />
+                  <text x="30" y="37" text-anchor="middle" font-size="4.5" fill="#ff5b1e" font-weight="600">设置</text>
+                  <rect x="15" y="44" width="30" height="7" rx="3" fill="#f4f6fb" />
+                  <rect x="15" y="55" width="30" height="7" rx="3" fill="#f4f6fb" />
+                  <circle cx="76" cy="22" r="7" fill="#eef4ff" />
+                  <text x="76" y="25" text-anchor="middle" font-size="7" fill="#2f6bff" font-weight="700">1</text>
+                  <rect x="88" y="18" width="58" height="8" rx="3" fill="#ffffff" />
+                  <circle cx="76" cy="42" r="7" fill="#fff2ee" />
+                  <text x="76" y="45" text-anchor="middle" font-size="7" fill="#ff5b1e" font-weight="700">2</text>
+                  <rect x="88" y="38" width="58" height="8" rx="3" fill="#ffffff" />
+                  <circle cx="76" cy="62" r="7" fill="#eaf8f1" />
+                  <text x="76" y="65" text-anchor="middle" font-size="7" fill="#14a06b" font-weight="700">3</text>
+                  <rect x="88" y="58" width="58" height="8" rx="3" fill="#ffffff" />
+                </svg>
+                <span class="cgc-badge">图文</span>
+              </span>
+              <span class="cgc-name">图文教程</span>
+            </button>
+            <button type="button" class="camp-guide-card" data-camp-guide="video">
+              <span class="cgc-cover cgc-cover-video">
+                <svg viewBox="0 0 160 76" role="img" aria-label="视频教程封面">
+                  <defs>
+                    <linearGradient id="cgcV" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#141a26" />
+                      <stop offset=".6" stop-color="#1d2a44" />
+                      <stop offset="1" stop-color="#3a2a24" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="160" height="76" fill="url(#cgcV)" />
+                  <rect x="104" y="10" width="36" height="56" rx="7" fill="#ffffff" opacity=".1" stroke="#ffffff" stroke-opacity=".25" />
+                  <rect x="110" y="16" width="24" height="4" rx="2" fill="#ffffff" opacity=".3" />
+                  <rect x="110" y="26" width="24" height="12" rx="3" fill="#ff6a2b" opacity=".75" />
+                  <rect x="110" y="44" width="18" height="4" rx="2" fill="#ffffff" opacity=".18" />
+                  <rect x="110" y="52" width="14" height="4" rx="2" fill="#ffffff" opacity=".18" />
+                  <rect x="12" y="52" width="60" height="4" rx="2" fill="#ffffff" opacity=".16" />
+                  <rect x="12" y="60" width="42" height="4" rx="2" fill="#ffffff" opacity=".1" />
+                </svg>
+                <span class="cgc-play" aria-hidden="true">▶</span>
+                <span class="cgc-dur">01:12</span>
+              </span>
+              <span class="cgc-name">视频教程</span>
+            </button>
+          </div>
+        </div>
       </div>
       <div class="qr-panel" id="authScanPanel" hidden>
         <div class="qr-stage">
@@ -1002,7 +1042,60 @@
             </div>
           </div>
         </div>
-        <p class="qr-tips">打开微信扫描二维码并授权登录营地，授权成功后点击上方橙色按钮。</p>
+        <div class="auth-camp-tip">
+          <p>注意：使用绑定所售游戏账号的微信扫码登录「王者营地」，完成授权后即可继续发布，新手用户建议查看下方视频教程。</p>
+          <div class="auth-camp-guides">
+            <button type="button" class="camp-guide-card" data-camp-guide="pic">
+              <span class="cgc-cover">
+                <svg viewBox="0 0 160 76" role="img" aria-label="图文教程封面">
+                  <rect width="160" height="76" fill="#eaf1ff" />
+                  <rect x="10" y="9" width="40" height="58" rx="7" fill="#ffffff" stroke="#dfe6f5" stroke-width="1.5" />
+                  <rect x="26" y="13" width="8" height="3" rx="1.5" fill="#dfe6f5" />
+                  <text x="30" y="27" text-anchor="middle" font-size="6" fill="#1a1f2b" font-weight="600">我的</text>
+                  <rect x="15" y="32" width="30" height="7" rx="3" fill="#fff7f2" />
+                  <text x="30" y="37" text-anchor="middle" font-size="4.5" fill="#ff5b1e" font-weight="600">设置</text>
+                  <rect x="15" y="44" width="30" height="7" rx="3" fill="#f4f6fb" />
+                  <rect x="15" y="55" width="30" height="7" rx="3" fill="#f4f6fb" />
+                  <circle cx="76" cy="22" r="7" fill="#eef4ff" />
+                  <text x="76" y="25" text-anchor="middle" font-size="7" fill="#2f6bff" font-weight="700">1</text>
+                  <rect x="88" y="18" width="58" height="8" rx="3" fill="#ffffff" />
+                  <circle cx="76" cy="42" r="7" fill="#fff2ee" />
+                  <text x="76" y="45" text-anchor="middle" font-size="7" fill="#ff5b1e" font-weight="700">2</text>
+                  <rect x="88" y="38" width="58" height="8" rx="3" fill="#ffffff" />
+                  <circle cx="76" cy="62" r="7" fill="#eaf8f1" />
+                  <text x="76" y="65" text-anchor="middle" font-size="7" fill="#14a06b" font-weight="700">3</text>
+                  <rect x="88" y="58" width="58" height="8" rx="3" fill="#ffffff" />
+                </svg>
+                <span class="cgc-badge">图文</span>
+              </span>
+              <span class="cgc-name">图文教程</span>
+            </button>
+            <button type="button" class="camp-guide-card" data-camp-guide="video">
+              <span class="cgc-cover cgc-cover-video">
+                <svg viewBox="0 0 160 76" role="img" aria-label="视频教程封面">
+                  <defs>
+                    <linearGradient id="cgcV2" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#141a26" />
+                      <stop offset=".6" stop-color="#1d2a44" />
+                      <stop offset="1" stop-color="#3a2a24" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="160" height="76" fill="url(#cgcV2)" />
+                  <rect x="104" y="10" width="36" height="56" rx="7" fill="#ffffff" opacity=".1" stroke="#ffffff" stroke-opacity=".25" />
+                  <rect x="110" y="16" width="24" height="4" rx="2" fill="#ffffff" opacity=".3" />
+                  <rect x="110" y="26" width="24" height="12" rx="3" fill="#ff6a2b" opacity=".75" />
+                  <rect x="110" y="44" width="18" height="4" rx="2" fill="#ffffff" opacity=".18" />
+                  <rect x="110" y="52" width="14" height="4" rx="2" fill="#ffffff" opacity=".18" />
+                  <rect x="12" y="52" width="60" height="4" rx="2" fill="#ffffff" opacity=".16" />
+                  <rect x="12" y="60" width="42" height="4" rx="2" fill="#ffffff" opacity=".1" />
+                </svg>
+                <span class="cgc-play" aria-hidden="true">▶</span>
+                <span class="cgc-dur">01:12</span>
+              </span>
+              <span class="cgc-name">视频教程</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
     <div class="modal-foot">
@@ -1119,6 +1212,114 @@
   </div>
 </div>
 
+<!-- 营地ID获取教程（图文 / 视频） -->
+<div class="modal-veil" id="campGuideModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="campGuideTitle">
+    <div class="modal-head">
+      <h3 id="campGuideTitle">营地ID获取教程</h3>
+      <button type="button" class="modal-x" id="campGuideClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="guide-tabs" role="tablist">
+        <button type="button" class="guide-tab is-on" data-guide-tab="pic" role="tab" aria-selected="true">图文教程</button>
+        <button type="button" class="guide-tab" data-guide-tab="video" role="tab" aria-selected="false">视频教程</button>
+      </div>
+      <div id="guidePic">
+        <div class="guide-cover">
+          <svg viewBox="0 0 480 210" role="img" aria-label="图文教程封面：在王者营地我的设置中获取营地ID并关闭隐私查询">
+            <defs>
+              <linearGradient id="gcBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#eaf1ff" />
+                <stop offset="1" stop-color="#fff1e8" />
+              </linearGradient>
+            </defs>
+            <rect width="480" height="210" fill="url(#gcBg)" />
+            <circle cx="420" cy="24" r="70" fill="#ffffff" opacity=".45" />
+            <circle cx="30" cy="190" r="56" fill="#ffd9c7" opacity=".5" />
+            <rect x="34" y="18" width="126" height="180" rx="16" fill="#ffffff" stroke="#dfe6f5" stroke-width="2" />
+            <rect x="78" y="28" width="38" height="5" rx="2.5" fill="#dfe6f5" />
+            <text x="97" y="62" text-anchor="middle" font-size="12" fill="#1a1f2b" font-weight="600">我的</text>
+            <rect x="48" y="76" width="98" height="22" rx="6" fill="#f4f6fb" />
+            <circle cx="60" cy="87" r="5" fill="#ffb08a" />
+            <rect x="70" y="84" width="46" height="5" rx="2.5" fill="#cfd7e6" />
+            <text x="139" y="91" text-anchor="middle" font-size="12" fill="#8a93a6">⚙</text>
+            <rect x="48" y="108" width="98" height="22" rx="6" fill="#fff7f2" />
+            <text x="97" y="123" text-anchor="middle" font-size="10" fill="#ff5b1e" font-weight="600">我的—设置</text>
+            <rect x="48" y="140" width="98" height="22" rx="6" fill="#f4f6fb" />
+            <rect x="58" y="147" width="48" height="5" rx="2.5" fill="#cfd7e6" />
+            <circle cx="104" cy="168" r="3" fill="#cfd7e6" />
+            <circle cx="118" cy="168" r="3" fill="#cfd7e6" />
+            <circle cx="132" cy="168" r="3" fill="#cfd7e6" />
+            <rect x="188" y="34" width="258" height="48" rx="10" fill="#ffffff" stroke="#e3e9f5" />
+            <circle cx="208" cy="58" r="11" fill="#eef4ff" />
+            <text x="208" y="62" text-anchor="middle" font-size="11" fill="#2f6bff" font-weight="700">1</text>
+            <text x="230" y="55" font-size="12" fill="#1a1f2b" font-weight="600">打开「我的」— 右上角「设置」</text>
+            <text x="230" y="71" font-size="10.5" fill="#8a93a6">使用游戏账号登录王者营地 App</text>
+            <rect x="188" y="94" width="258" height="48" rx="10" fill="#ffffff" stroke="#ffd3c6" />
+            <circle cx="208" cy="118" r="11" fill="#fff2ee" />
+            <text x="208" y="122" text-anchor="middle" font-size="11" fill="#ff5b1e" font-weight="700">2</text>
+            <text x="230" y="115" font-size="12" fill="#1a1f2b" font-weight="600">找到「营地ID」并复制</text>
+            <text x="230" y="131" font-size="10.5" fill="#8a93a6">示例：营地ID 88990011</text>
+            <rect x="188" y="154" width="258" height="48" rx="10" fill="#ffffff" stroke="#e3e9f5" />
+            <circle cx="208" cy="178" r="11" fill="#eaf8f1" />
+            <text x="208" y="182" text-anchor="middle" font-size="11" fill="#14a06b" font-weight="700">3</text>
+            <text x="230" y="175" font-size="12" fill="#1a1f2b" font-weight="600">进入「隐私设置」关闭隐私查询</text>
+            <rect x="382" y="170" width="32" height="16" rx="8" fill="#d5dbe6" />
+            <circle cx="390" cy="178" r="6" fill="#ffffff" />
+            <text x="230" y="191" font-size="10.5" fill="#8a93a6">关闭后平台才能正常查询角色</text>
+          </svg>
+          <span class="guide-cover-badge">图文教程</span>
+          <span class="guide-cover-tag">3 步完成</span>
+        </div>
+        <ol class="guide-steps">
+          <li>使用游戏账号登录「王者营地」App。</li>
+          <li>进入「我的」页面，点击右上角「设置」。</li>
+          <li>在设置页找到「营地ID」，点击复制（如 88990011）。</li>
+          <li>进入「隐私设置」，关闭「隐私查询」开关，避免平台查询角色失败。</li>
+        </ol>
+      </div>
+      <div id="guideVideo" hidden>
+        <div class="guide-cover guide-cover-video">
+          <svg viewBox="0 0 480 210" role="img" aria-label="视频教程封面：如何获取营地ID并关闭隐私查询设置">
+            <defs>
+              <linearGradient id="gvBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#141a26" />
+                <stop offset=".55" stop-color="#1d2a44" />
+                <stop offset="1" stop-color="#3a2a24" />
+              </linearGradient>
+              <linearGradient id="gvGlow" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ff6a2b" stop-opacity=".55" />
+                <stop offset="1" stop-color="#ff6a2b" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <rect width="480" height="210" fill="url(#gvBg)" />
+            <circle cx="392" cy="36" r="96" fill="url(#gvGlow)" />
+            <rect x="330" y="42" width="96" height="142" rx="14" fill="#ffffff" opacity=".1" stroke="#ffffff" stroke-opacity=".25" />
+            <rect x="344" y="58" width="68" height="8" rx="4" fill="#ffffff" opacity=".28" />
+            <rect x="344" y="76" width="52" height="6" rx="3" fill="#ffffff" opacity=".16" />
+            <rect x="344" y="90" width="68" height="26" rx="6" fill="#ff6a2b" opacity=".75" />
+            <rect x="352" y="126" width="52" height="6" rx="3" fill="#ffffff" opacity=".16" />
+            <rect x="352" y="140" width="42" height="6" rx="3" fill="#ffffff" opacity=".16" />
+            <rect x="36" y="150" width="176" height="8" rx="4" fill="#ffffff" opacity=".14" />
+            <rect x="36" y="168" width="120" height="8" rx="4" fill="#ffffff" opacity=".1" />
+          </svg>
+          <span class="guide-cover-badge">视频教程</span>
+          <span class="guide-play" aria-hidden="true">▶</span>
+          <div class="guide-video-meta">
+            <p>如何获取营地ID并关闭隐私查询设置</p>
+            <span class="guide-dur">01:12</span>
+          </div>
+        </div>
+        <p class="modal-tip">原型演示占位，正式环境接入后台配置的视频教程链接。</p>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" id="campGuideCancel">关闭</button>
+      <button type="button" class="btn primary" id="campGuideOk">我知道了</button>
+    </div>
+  </div>
+</div>
+
 <!-- 示例图大图预览 -->
 <div class="modal-veil img-viewer-veil" id="imgViewer" hidden>
   <div class="img-viewer" role="dialog" aria-modal="true" aria-label="示例大图预览">
@@ -1129,6 +1330,6 @@
 </div>
 
 <script src="mock.js?v=20261222d"></script>
-<script src="app.js?v=20261222d"></script>
+<script src="app.js?v=20261222i"></script>
 </body>
 </html>

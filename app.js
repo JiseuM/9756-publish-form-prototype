@@ -48,7 +48,7 @@ let authWizWay = '';
 /* 角色浮层来源：auth = 前置授权查询后 / submit = 提交时营地ID查询 */
 let roleCtx = '';
 /* 授权后只读的账号信息字段 */
-const AUTH_ACCOUNT_FIELDS = ['gameAccount', 'gamePassword', 'campUserId'];
+const AUTH_ACCOUNT_FIELDS = ['campUserId'];
 
 /* ---------------- 工具 ---------------- */
 
@@ -232,6 +232,8 @@ function findField(id) {
 /* 字段是否展示：onlyMode 字段只在对应发布方式下出现；showIf 为后台配置的联动展示条件 */
 function fieldVisible(f) {
   if (f.onlyMode && (typeof PUBLISH_FLOW === 'undefined' || PUBLISH_FLOW.mode !== f.onlyMode)) return false;
+  /* 营地ID类/营地扫码类前置授权已完成：表单内不再展示营地ID字段（使用授权时选定的角色） */
+  if (f.id === 'campUserId' && authLocked()) return false;
   if (f.showIf) {
     const src = state.values[f.showIf.field];
     const want = f.showIf.values || [f.showIf.value];
@@ -393,11 +395,11 @@ function startQrTimer(prefix) {
   }, 1000);
 }
 
-/* 根据当前授权方式切换「账号密码」与「扫码」两种面板 */
+/* 根据当前授权方式切换「营地ID」与「扫码」两种面板 */
 function syncAuthPanels() {
   const scan = wayNeedsScan(authWizWay);
   const cred = $('#authCredFields');
-  if (cred) cred.hidden = scan;
+  if (cred) cred.hidden = scan || !wayNeedsCamp(authWizWay);
   const panel = $('#authScanPanel');
   if (panel) panel.hidden = !scan;
   const ok = $('#authOk');
@@ -431,10 +433,7 @@ function finishScanAuth() {
 function completeScanAuth() {
   state.auth = { done: true, way: authWizWay, estimate: typeof ESTIMATE_VALUE !== 'undefined' ? ESTIMATE_VALUE : 0 };
   state.values.publishWay = authWizWay;
-  if (!state.values.gameAccount) state.values.gameAccount = '扫码授权账号';
-  if (!state.values.gamePassword) state.values.gamePassword = '扫码授权';
-  delete state.errors.gameAccount;
-  delete state.errors.gamePassword;
+  /* 授权成功仅隐藏营地ID字段，账号密码保持为空且可编辑，不自动填充 */
   stopQrTimer();
   $('#authWizardModal').hidden = true;
   syncPublishFlow();
@@ -474,18 +473,26 @@ function renderAuthWays() {
   }).join('');
 }
 
+/* 营地ID教程弹窗：图文 / 视频切换 */
+function setCampGuideTab(tab) {
+  $$('[data-guide-tab]').forEach(function (b) {
+    const on = b.getAttribute('data-guide-tab') === tab;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const pic = $('#guidePic');
+  const vid = $('#guideVideo');
+  if (pic) pic.hidden = tab !== 'pic';
+  if (vid) vid.hidden = tab !== 'video';
+}
+
 /* 主按钮可用态：已选方式且必填项齐全 */
 function updateAuthOkState() {
   const btn = $('#authOk');
   if (!btn) return;
-  const acc = $('#authAccount');
-  const pwd = $('#authPassword');
   const camp = $('#authCampId');
   const needCamp = wayNeedsCamp(authWizWay);
-  const ok = !!authWizWay &&
-    String((acc && acc.value) || '').trim() !== '' &&
-    String((pwd && pwd.value) || '').trim() !== '' &&
-    (!needCamp || String((camp && camp.value) || '').trim() !== '');
+  const ok = !!authWizWay && (!needCamp || String((camp && camp.value) || '').trim() !== '');
   btn.disabled = !ok;
 }
 
@@ -494,18 +501,10 @@ function openAuthWizard() {
   const list = formPublishWays();
   authWizWay = list.indexOf(state.values.publishWay) > -1 ? state.values.publishWay : (list[0] || '');
   renderAuthWays();
-  const acc = $('#authAccount');
-  const pwd = $('#authPassword');
   const camp = $('#authCampId');
-  if (acc) acc.value = state.values.gameAccount || '';
-  if (pwd) pwd.value = state.values.gamePassword || '';
   if (camp) camp.value = state.values.campUserId || '';
   const campField = $('#authCampField');
   if (campField) campField.hidden = !wayNeedsCamp(authWizWay);
-  const err = $('#authErr');
-  if (err) { err.hidden = true; err.textContent = ''; }
-  const failBox = $('#authQueryFail');
-  if (failBox) failBox.hidden = true;
   updateAuthOkState();
   syncAuthPanels();
   $('#authWizardModal').hidden = false;
@@ -528,34 +527,18 @@ function pickAuthWay(way) {
   renderAuthWays();
   const campField = $('#authCampField');
   if (campField) campField.hidden = !wayNeedsCamp(way);
-  if (!wayNeedsCamp(way)) {
-    const camp = $('#authCampId');
-    if (camp) camp.value = '';
-  }
-  const err = $('#authErr');
-  if (err) { err.hidden = true; err.textContent = ''; }
-  const failBox = $('#authQueryFail');
-  if (failBox) failBox.hidden = true;
   updateAuthOkState();
   syncAuthPanels();
 }
 
-/* 授权向导内授权查询失败：弹窗内展示失败原因与重试入口（账号密码 / 营地ID / 扫码三类文案） */
+/* 授权向导内授权查询失败：统一以 toast 提示（营地ID / 扫码等文案区分），不再内嵌弹窗 */
 function showAuthQueryFail(mode) {
-  const box = $('#authQueryFail');
-  if (!box) return;
-  const desc = $('#authQueryFailDesc');
-  const retry = $('#authQueryFailRetry');
-  if (mode === 'scan') {
-    if (desc) desc.textContent = '扫码授权失败：未识别到营地登录态；请重新扫码授权后重试。';
-    if (retry) retry.textContent = '重新扫码';
-  } else {
-    if (desc) desc.textContent = mode === 'camp'
-      ? '该营地ID下未查询到角色；请检查营地ID是否填写正确后重试。'
-      : '账号或密码错误，游戏登录异常；请检查账号信息后重试。';
-    if (retry) retry.textContent = '重新填写';
-  }
-  box.hidden = false;
+  const msg = mode === 'scan'
+    ? '扫码授权失败：未识别到营地登录态，请重新扫码授权'
+    : (mode === 'camp'
+      ? '授权查询失败：该营地ID下未查询到角色，请检查营地ID后重试'
+      : '授权查询失败：账号或密码错误，游戏登录异常，请检查后重试');
+  toast(msg, true);
 }
 
 /* 同意授权：写回账号信息并记录估价，模拟授权成功 */
@@ -565,25 +548,13 @@ function confirmAuthWizard() {
   const way = authWizWay;
   if (!way || way === '普通发布') return;
   const needCamp = wayNeedsCamp(way);
-  const acc = String($('#authAccount').value || '').trim();
-  const pwd = String($('#authPassword').value || '').trim();
   const camp = String($('#authCampId').value || '').trim();
-  const err = $('#authErr');
-  let msg = '';
-  if (!acc) msg = '请填写游戏账号';
-  else if (!pwd) msg = '请填写游戏密码';
-  else if (needCamp && !camp) msg = '请填写营地ID';
-  if (msg) {
-    if (err) { err.textContent = msg; err.hidden = false; }
-    return;
-  }
-  /* 授权查询失败（原型模拟）：弹窗内展示失败原因，可修改后重试 */
+  if (needCamp && !camp) { toast('请填写营地ID', true); return; }
+  /* 授权查询失败（原型模拟）：toast 提示失败原因，可在弹窗内修改后重试 */
   if (PUBLISH_FLOW.queryFail) {
     showAuthQueryFail(needCamp ? 'camp' : 'account');
     return;
   }
-  state.values.gameAccount = acc;
-  state.values.gamePassword = pwd;
   if (needCamp) state.values.campUserId = camp;
   state.values.publishWay = way;
   state.confirmedRole = null;
@@ -1169,7 +1140,7 @@ function priceEstimateHtml() {
   if (typeof AUTH_REQUIRED_WAYS === 'undefined' || AUTH_REQUIRED_WAYS.indexOf(state.values.publishWay) === -1) return '';
   const n = Number(typeof ESTIMATE_VALUE === 'undefined' ? 0 : ESTIMATE_VALUE) || 0;
   const money = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return '<div class="price-estimate">平台估价参考：¥' + money + '（基于授权获取的账号信息估算，仅供参考）</div>';
+  return '<div class="price-estimate">平台估价参考：¥' + money + '<span class="pe-note">（基于授权获取的账号信息估算，仅供参考）</span></div>';
 }
 
 function groupFieldsHtml(g, badge) {
@@ -2180,8 +2151,6 @@ document.addEventListener('click', function (e) {
   if (t.id === 'qrRefresh') {
     qrSeed += 17;
     startQrTimer();
-    const failBox = $('#authQueryFail');
-    if (failBox) failBox.hidden = true;
     toast('二维码已刷新');
     return;
   }
@@ -2312,18 +2281,22 @@ document.addEventListener('click', function (e) {
 
   if (t.closest('#authOk')) { confirmAuthWizard(); return; }
 
-  /* 授权查询失败：重新填写 / 重新扫码，按当前面板类型回到对应入口 */
-  if (t.closest('#authQueryFailRetry')) {
-    const box = $('#authQueryFail');
-    if (box) box.hidden = true;
-    if (wayNeedsScan(authWizWay)) {
-      qrSeed += 17;
-      startQrTimer();
-      toast('二维码已刷新');
-    } else {
-      const input = wayNeedsCamp(authWizWay) ? $('#authCampId') : $('#authAccount');
-      if (input) { input.focus(); input.select(); }
-    }
+  /* 营地ID提示语里的图文 / 视频教程 */
+  const guideBtn = t.closest('[data-camp-guide]');
+  if (guideBtn) {
+    setCampGuideTab(guideBtn.getAttribute('data-camp-guide'));
+    const gm = $('#campGuideModal');
+    if (gm) gm.hidden = false;
+    return;
+  }
+  const guideTab = t.closest('[data-guide-tab]');
+  if (guideTab) {
+    setCampGuideTab(guideTab.getAttribute('data-guide-tab'));
+    return;
+  }
+  if (t.id === 'campGuideClose' || t.id === 'campGuideCancel' || t.id === 'campGuideOk') {
+    const gm = $('#campGuideModal');
+    if (gm) gm.hidden = true;
     return;
   }
 
