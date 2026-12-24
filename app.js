@@ -720,6 +720,102 @@ function eyeSvg(hidden) {
     '<path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/></svg>';
 }
 
+/* ---------------- 日期选择字段（如「月卡到期时间」） ---------------- */
+
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function dateText(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+
+/* 解析 YYYY-MM-DD（月 / 日允许 1-2 位），非法日期（如 2027-02-30）返回 null */
+function parseDateText(s) {
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(s == null ? '' : s).trim());
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  return dt;
+}
+
+function dateCheckText(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return '';
+  if (!parseDateText(s)) return '请输入正确的日期，如 2027-01-31';
+  return '';
+}
+
+/* 日历图标：与截图一致的「日历 + 当日日期数字」样式 */
+function calendarSvg() {
+  const day = new Date().getDate();
+  return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect x="3" y="4.5" width="18" height="17" rx="3"/>' +
+    '<path d="M8 2.6v3.6M16 2.6v3.6M3 9.4h18"/>' +
+    '<text x="12" y="18" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor" stroke="none">' + day + '</text>' +
+  '</svg>';
+}
+
+function datePopHtml() {
+  const pop = state.pop;
+  const y = pop.viewY;
+  const m = pop.viewM;
+  const firstDow = new Date(y, m, 1).getDay();
+  const days = new Date(y, m + 1, 0).getDate();
+  const cur = parseDateText(state.values[pop.fieldId]);
+  const curText = cur ? dateText(cur) : '';
+  const todayText = dateText(new Date());
+  const rows = Math.ceil((firstDow + days) / 7);
+  let cells = '';
+  for (let i = 0; i < rows * 7; i++) {
+    const d = new Date(y, m, i - firstDow + 1);
+    const text = dateText(d);
+    const cls = 'dp-day' + (d.getMonth() !== m ? ' is-outside' : '') +
+      (text === todayText ? ' is-today' : '') + (text === curText ? ' is-sel' : '');
+    cells += '<button type="button" class="' + cls + '" data-act="date-pick" data-field="' + pop.fieldId + '" data-date="' + text + '">' + d.getDate() + '</button>';
+  }
+  const week = ['日', '一', '二', '三', '四', '五', '六'].map(function (w) { return '<span>' + w + '</span>'; }).join('');
+  return '<div class="dp-head">' +
+      '<button type="button" class="dp-nav" data-act="date-prev" aria-label="上个月">&#8249;</button>' +
+      '<b>' + y + '年' + (m + 1) + '月</b>' +
+      '<button type="button" class="dp-nav" data-act="date-next" aria-label="下个月">&#8250;</button>' +
+    '</div>' +
+    '<div class="dp-week">' + week + '</div>' +
+    '<div class="dp-grid">' + cells + '</div>' +
+    '<div class="dp-foot">' +
+      '<button type="button" class="dp-link is-brand" data-act="date-today">选择今天</button>' +
+      '<button type="button" class="dp-link" data-act="date-clear">清空</button>' +
+    '</div>';
+}
+
+function openDatePop(fieldId, anchorEl) {
+  const f = findField(fieldId);
+  if (!f) return;
+  const cur = parseDateText(state.values[fieldId]);
+  const base = cur || new Date();
+  state.pop = { fieldId: fieldId, mode: 'date', anchor: anchorEl, viewY: base.getFullYear(), viewM: base.getMonth() };
+  const pop = $('#subPop');
+  pop.classList.add('is-date');
+  pop.innerHTML = datePopHtml();
+  pop.hidden = false;
+  positionSubPop(anchorEl, pop);
+}
+
+function refreshDatePop() {
+  if (!state.pop || state.pop.mode !== 'date') return;
+  const pop = $('#subPop');
+  pop.innerHTML = datePopHtml();
+  positionSubPop(state.pop.anchor, pop);
+}
+
+/* 选中 / 清空日期后写回字段并收起浮层；沿用时间设置后的处理方式重新渲染 */
+function applyDateValue(fieldId, text) {
+  state.values[fieldId] = text;
+  delete state.errors[fieldId];
+  closeSubPop();
+  render();
+  const f = findField(fieldId);
+  toast(f.label + (text ? '已设置为 ' + text : '已清空'));
+}
+
 /* ---------------- 渲染 ---------------- */
 
 function render() {
@@ -911,7 +1007,7 @@ function positionSubPop(anchorEl, pop) {
 
 function closeSubPop() {
   const pop = $('#subPop');
-  if (pop) { pop.hidden = true; pop.innerHTML = ''; }
+  if (pop) { pop.hidden = true; pop.innerHTML = ''; pop.classList.remove('is-date'); }
   state.pop = null;
 }
 
@@ -928,6 +1024,7 @@ function closeNoticeDetail() {
 
 function refreshSubPop() {
   if (!state.pop) return;
+  if (state.pop.mode === 'date') { refreshDatePop(); return; }
   const f = findField(state.pop.fieldId);
   const conf = subConf(state.pop.fieldId, state.pop.parent);
   if (!f || !conf) { closeSubPop(); return; }
@@ -1121,6 +1218,17 @@ function controlHtml(f) {
       '<span class="currency">¥</span>' +
       '<input type="text" inputmode="decimal" data-act="input" data-field="' + f.id + '" ' +
         'placeholder="' + esc(f.placeholder || '') + '" value="' + esc(state.values[f.id] || '') + '" />' +
+    '</div>';
+  }
+
+  /* 日期选择：输入框 + 右侧日历图标，点击图标展开月历浮层；也可直接输入 YYYY-MM-DD */
+  if (f.type === 'date') {
+    return '<div class="control date-control">' +
+      '<input type="text" data-act="input" data-field="' + f.id + '" placeholder="' + esc(f.placeholder || '') + '" ' +
+        'value="' + esc(state.values[f.id] || '') + '" autocomplete="off" />' +
+      '<button type="button" class="date-trigger" data-act="date-open" data-field="' + f.id + '" aria-label="选择' + esc(f.label) + '" title="选择日期">' +
+        calendarSvg() +
+      '</button>' +
     '</div>';
   }
 
@@ -1423,6 +1531,13 @@ function validate() {
 
   const phone = String(state.values.phone || '').trim();
   if (phone && !/^1\d{10}$/.test(phone)) errs.phone = '请输入正确的 11 位手机号';
+
+  /* 日期字段：非空时校验日期格式（如 2027-02-30 这类不存在的日期同样拦截） */
+  allFields().forEach(function (f) {
+    if (f.type !== 'date') return;
+    const dErr = dateCheckText(state.values[f.id]);
+    if (dErr) errs[f.id] = dErr;
+  });
 
   if (state.values.tradeTime === '自定义') {
     const s = state.values.tradeStart;
@@ -2542,6 +2657,41 @@ document.addEventListener('click', function (e) {
     return;
   }
 
+  /* 日期选择字段：日历图标展开月历浮层 */
+  const dateOpen = t.closest('[data-act="date-open"]');
+  if (dateOpen) {
+    openDatePop(dateOpen.getAttribute('data-field'), dateOpen.closest('.date-control'));
+    return;
+  }
+
+  const dateNav = t.closest('[data-act="date-prev"]') || t.closest('[data-act="date-next"]');
+  if (dateNav) {
+    if (state.pop && state.pop.mode === 'date') {
+      const step = dateNav.getAttribute('data-act') === 'date-prev' ? -1 : 1;
+      const view = new Date(state.pop.viewY, state.pop.viewM + step, 1);
+      state.pop.viewY = view.getFullYear();
+      state.pop.viewM = view.getMonth();
+      refreshDatePop();
+    }
+    return;
+  }
+
+  const datePick = t.closest('[data-act="date-pick"]');
+  if (datePick) {
+    applyDateValue(datePick.getAttribute('data-field'), datePick.getAttribute('data-date'));
+    return;
+  }
+
+  if (t.closest('[data-act="date-today"]')) {
+    if (state.pop && state.pop.mode === 'date') applyDateValue(state.pop.fieldId, dateText(new Date()));
+    return;
+  }
+
+  if (t.closest('[data-act="date-clear"]')) {
+    if (state.pop && state.pop.mode === 'date') applyDateValue(state.pop.fieldId, '');
+    return;
+  }
+
   const subClear = t.closest('[data-act="sub-clear"]');
   if (subClear) {
     const id = subClear.getAttribute('data-field');
@@ -2930,6 +3080,19 @@ document.addEventListener('focusout', function (e) {
     const cleaned = String(e.target.value || '').replace(/\D+/g, '');
     if (cleaned !== e.target.value) e.target.value = cleaned;
     updateAuthOkState();
+    return;
+  }
+  /* 日期字段失焦：合法的日期自动规范为 YYYY-MM-DD，非法输入保留原样交由提交校验提示 */
+  const dateInput = e.target.closest ? e.target.closest('.date-control input[data-act="input"]') : null;
+  if (dateInput) {
+    const dateId = dateInput.getAttribute('data-field');
+    const dt = parseDateText(dateInput.value);
+    if (dt) {
+      const norm = dateText(dt);
+      dateInput.value = norm;
+      state.values[dateId] = norm;
+      clearError(dateId);
+    }
     return;
   }
   const input = e.target.closest ? e.target.closest('[data-act="input"][data-field="price"]') : null;

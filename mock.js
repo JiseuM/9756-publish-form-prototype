@@ -123,6 +123,12 @@ const FIELDS = {
     id: 'collectionSkin', label: '典藏外观', type: 'multi',
     options: ['无', 'K437-王者', '腾龙-气象', 'AUG-气象', 'M4A1-棱镜', 'Vector-美杜莎', 'SCAR-H-电', 'K416-命运', 'QBZ95-1', 'M7-棱镜攻', 'M250-电玩', 'MP7-电玩高', 'KC17-造物', 'AS Val-悬', 'AKM-群星', 'MK4-疾光魅', 'M16A4-星空', 'ACE 31-赤焰', 'AKS-74-极地', 'PKM-钢铁咆哮', 'SR-25-猎鹰', 'M700-孤狼', 'R93-幽灵', 'M870-暗潮', 'S12K-雷鸣', 'QBZ95-3-青花', 'MP5-幻影', 'P90-蜂群', 'QC171-苍穹', 'JS9-深海']
   },
+  /* 日期选择字段样式：输入框 + 日历图标，点击图标展开月历浮层，参考「月卡到期时间」 */
+  monthCardExpire: {
+    id: 'monthCardExpire', label: '月卡到期时间', type: 'date', required: true,
+    placeholder: '请输入月卡到期时间',
+    hint: '点击日历图标选择月卡到期日期，也可直接输入；到期时间影响买家对账号剩余价值的判断'
+  },
 
   /* ---------- 交易信息 ---------- */
   price: {
@@ -236,7 +242,7 @@ const VERTICAL_ORDER = [
   'warehouseLevel', 'trainingLevel', 'stamina', 'rangeLevel',
   'load', 'safeBox', 'ammoMag', 'accountSource', 'buyChannel', 'channelPlatform', 'sourceProof',
   'divingLevel', 'commandLevel', 'collectionRoom', 'cleaningRoom',
-  'safeBoxSkin', 'melee', 'operatorSkin', 'collectionSkin',
+  'safeBoxSkin', 'melee', 'operatorSkin', 'collectionSkin', 'monthCardExpire',
   'sellerTitle'
 ];
 
